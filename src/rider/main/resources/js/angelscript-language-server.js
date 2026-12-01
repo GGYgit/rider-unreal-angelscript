@@ -8,6 +8,10 @@ var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __commonJS = (cb, mod) => function __require() {
   return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
 };
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
     for (let key of __getOwnPropNames(from))
@@ -25300,11 +25304,73 @@ var import_vscode_languageserver = __toESM(require_main4());
 var fs = __toESM(require("fs"));
 
 // third-party/vscode-unreal-angelscript/language-server/src/database.ts
+var database_exports = {};
+__export(database_exports, {
+  AddPrimitiveTypes: () => AddPrimitiveTypes,
+  AddTypeToDatabase: () => AddTypeToDatabase,
+  AddTypesFromUnreal: () => AddTypesFromUnreal,
+  AddUnrealTypeToDatabase: () => AddUnrealTypeToDatabase,
+  AllowsFunctions: () => AllowsFunctions,
+  AllowsProperties: () => AllowsProperties,
+  AllowsTypes: () => AllowsTypes,
+  ArePrimitiveTypesEquivalent: () => ArePrimitiveTypesEquivalent,
+  CleanTypeName: () => CleanTypeName,
+  DBAccessPermission: () => DBAccessPermission,
+  DBAccessSpecifier: () => DBAccessSpecifier,
+  DBAllowSymbol: () => DBAllowSymbol,
+  DBArg: () => DBArg,
+  DBMethod: () => DBMethod,
+  DBMethodAnnotation: () => DBMethodAnnotation,
+  DBNamespace: () => DBNamespace,
+  DBNamespaceDeclaration: () => DBNamespaceDeclaration,
+  DBProperty: () => DBProperty,
+  DBType: () => DBType,
+  DBTypeClassification: () => DBTypeClassification,
+  DeclareNamespace: () => DeclareNamespace,
+  FilterAllowsSymbol: () => FilterAllowsSymbol,
+  FinishTypesFromUnreal: () => FinishTypesFromUnreal,
+  FormatDocumentationComment: () => FormatDocumentationComment,
+  FormatTemplateTypename: () => FormatTemplateTypename,
+  GetAllNamespaces: () => GetAllNamespaces,
+  GetAllTypesById: () => GetAllTypesById,
+  GetRootNamespace: () => GetRootNamespace,
+  GetTypeById: () => GetTypeById,
+  GetTypeByName: () => GetTypeByName,
+  HasTypeWithPrefix: () => HasTypeWithPrefix,
+  HasTypesFromUnreal: () => HasTypesFromUnreal,
+  IsPrimitive: () => IsPrimitive,
+  IsPrimitiveFloatType: () => IsPrimitiveFloatType,
+  LookupGlobalSymbol: () => LookupGlobalSymbol,
+  LookupGlobalSymbolsWithPrefix: () => LookupGlobalSymbolsWithPrefix,
+  LookupNamespace: () => LookupNamespace,
+  LookupNamespacesWithPrefix: () => LookupNamespacesWithPrefix,
+  LookupType: () => LookupType,
+  OnDirtyTypeCaches: () => OnDirtyTypeCaches,
+  RemoveNamespaceDeclaration: () => RemoveNamespaceDeclaration,
+  RemoveTypeFromDatabase: () => RemoveTypeFromDatabase,
+  ReplaceTemplateType: () => ReplaceTemplateType,
+  TransferTypeQualifiers: () => TransferTypeQualifiers,
+  TypenameEquals: () => TypenameEquals
+});
+var DBAllowSymbol = /* @__PURE__ */ ((DBAllowSymbol2) => {
+  DBAllowSymbol2[DBAllowSymbol2["None"] = 0] = "None";
+  DBAllowSymbol2[DBAllowSymbol2["All"] = -1] = "All";
+  DBAllowSymbol2[DBAllowSymbol2["Properties"] = 1] = "Properties";
+  DBAllowSymbol2[DBAllowSymbol2["Functions"] = 2] = "Functions";
+  DBAllowSymbol2[DBAllowSymbol2["Mixins"] = 4] = "Mixins";
+  DBAllowSymbol2[DBAllowSymbol2["Types"] = 8] = "Types";
+  DBAllowSymbol2[DBAllowSymbol2["PropertiesAndFunctions"] = 3] = "PropertiesAndFunctions";
+  DBAllowSymbol2[DBAllowSymbol2["FunctionsAndMixins"] = 6] = "FunctionsAndMixins";
+  return DBAllowSymbol2;
+})(DBAllowSymbol || {});
 function AllowsFunctions(allowSymbol) {
   return (allowSymbol & 2 /* Functions */) != 0;
 }
 function AllowsProperties(allowSymbol) {
   return (allowSymbol & 1 /* Properties */) != 0;
+}
+function AllowsTypes(allowSymbol) {
+  return (allowSymbol & 8 /* Types */) != 0;
 }
 function FilterAllowsSymbol(symbol, allowSymbol) {
   if (symbol instanceof DBProperty) {
@@ -25324,6 +25390,17 @@ function FilterAllowsSymbol(symbol, allowSymbol) {
   }
   return false;
 }
+var DBTypeClassification = /* @__PURE__ */ ((DBTypeClassification2) => {
+  DBTypeClassification2[DBTypeClassification2["Unknown"] = 0] = "Unknown";
+  DBTypeClassification2[DBTypeClassification2["Other"] = 1] = "Other";
+  DBTypeClassification2[DBTypeClassification2["Component"] = 2] = "Component";
+  DBTypeClassification2[DBTypeClassification2["Actor"] = 3] = "Actor";
+  DBTypeClassification2[DBTypeClassification2["Struct"] = 4] = "Struct";
+  DBTypeClassification2[DBTypeClassification2["Event"] = 5] = "Event";
+  DBTypeClassification2[DBTypeClassification2["Delegate"] = 6] = "Delegate";
+  DBTypeClassification2[DBTypeClassification2["Primitive"] = 7] = "Primitive";
+  return DBTypeClassification2;
+})(DBTypeClassification || {});
 var DBProperty = class {
   constructor() {
     this.isProtected = false;
@@ -25420,6 +25497,12 @@ var DBArg = class {
     return inst;
   }
 };
+var DBMethodAnnotation = /* @__PURE__ */ ((DBMethodAnnotation2) => {
+  DBMethodAnnotation2[DBMethodAnnotation2["None"] = 0] = "None";
+  DBMethodAnnotation2[DBMethodAnnotation2["IsHexColor"] = 1] = "IsHexColor";
+  DBMethodAnnotation2[DBMethodAnnotation2["IsLinearColor"] = 2] = "IsLinearColor";
+  return DBMethodAnnotation2;
+})(DBMethodAnnotation || {});
 var DBMethod = class {
   constructor() {
     this.isProtected = false;
@@ -26663,6 +26746,9 @@ function CleanTypeName(typename) {
     typename = typename.substring(0, typename.length - 1);
   return typename;
 }
+function TypenameEquals(left, right) {
+  return CleanTypeName(left) == CleanTypeName(right);
+}
 function TransferTypeQualifiers(typename, newtype) {
   if (typename.startsWith("const "))
     newtype = "const " + newtype;
@@ -26709,6 +26795,9 @@ function GetTypeByName(typename) {
     return found[0];
   else
     return found;
+}
+function GetTypeById(typeid) {
+  return TypesById.get(typeid);
 }
 function GetAllTypesById() {
   return TypesById;
@@ -31492,7 +31581,7 @@ function DetectSymbolsInType(scope, statement, inSymbol, node, parseContext, sym
       symType = 5 /* MemberVariable */;
     else
       symType = 9 /* MemberFunction */;
-    let identifierSym = AddIdentifierSymbol(scope, statement, node, symType, usedSymbol.containingType, usedSymbol.name);
+    let identifierSym = AddIdentifierSymbol(scope, statement, node, symType, usedSymbol.containingType, usedSymbol.name, parseContext.isWriteAccess);
     scope.module.markDependencySymbol(usedSymbol);
     return usedSymbol;
   }
@@ -31500,14 +31589,14 @@ function DetectSymbolsInType(scope, statement, inSymbol, node, parseContext, sym
     let getAccessor = dbtype.findFirstSymbol("Get" + node.value, 2 /* Functions */);
     if (getAccessor && getAccessor instanceof DBMethod) {
       symType = 6 /* MemberAccessor */;
-      let identifierSym = AddIdentifierSymbol(scope, statement, node, symType, getAccessor.containingType, getAccessor.name);
+      let identifierSym = AddIdentifierSymbol(scope, statement, node, symType, getAccessor.containingType, getAccessor.name, parseContext.isWriteAccess);
       scope.module.markDependencyFunction(getAccessor);
       return LookupType(getAccessor.namespace, getAccessor.returnType);
     }
     let setAccessor = dbtype.findFirstSymbol("Set" + node.value, 2 /* Functions */);
     if (setAccessor && setAccessor instanceof DBMethod && setAccessor.isProperty && setAccessor.args.length != 0) {
       symType = 6 /* MemberAccessor */;
-      let identifierSym = AddIdentifierSymbol(scope, statement, node, symType, setAccessor.containingType, setAccessor.name);
+      let identifierSym = AddIdentifierSymbol(scope, statement, node, symType, setAccessor.containingType, setAccessor.name, parseContext.isWriteAccess);
       scope.module.markDependencyFunction(setAccessor);
       return LookupType(setAccessor.namespace, setAccessor.args[0].typename);
     }
@@ -41179,11 +41268,82 @@ function buildCreateBlueprint(className) {
   return msg;
 }
 
+// scripts/lsp-cpp-navigation.ts
+function getRiderCppSymbol(module2, position, db, kinds) {
+  var _a, _b;
+  if (!(module2 == null ? void 0 : module2.resolved))
+    return null;
+  const offset = module2.getOffset(position);
+  const symbol = module2.getSymbolAtOrBefore(offset);
+  if (!symbol || offset < symbol.start || offset > symbol.end)
+    return null;
+  const sourcePath = module2.uri || module2.filename || "";
+  const identity = (kind, owner, nativeName, signature = "") => ({
+    kind,
+    owner,
+    nativeName,
+    scriptName: symbol.symbol_name,
+    signature,
+    sourcePath,
+    className: owner,
+    symbolName: nativeName
+  });
+  const type = db.GetTypeByName(symbol.symbol_name);
+  if (symbol.type === kinds.Namespace && !type) {
+    const namespace = db.LookupNamespace(null, symbol.symbol_name);
+    if (!namespace || ((_a = namespace.declarations) == null ? void 0 : _a.some((declaration) => declaration.declaredModule)))
+      return null;
+    return identity("namespace", "", ((_b = namespace.getQualifiedNamespace) == null ? void 0 : _b.call(namespace)) || symbol.symbol_name);
+  }
+  if ([kinds.Typename, kinds.Namespace, kinds.TemplateBaseType].includes(symbol.type)) {
+    if (!type || type.declaredModule)
+      return null;
+    return identity(type.isEnum ? "enum" : type.isStruct ? "struct" : "class", "", type.name);
+  }
+  if ([kinds.LocalVariable, kinds.Parameter, kinds.AccessSpecifier, kinds.UnknownError, kinds.NoSymbol].includes(symbol.type)) {
+    return null;
+  }
+  const ownerType = db.GetTypeByName(symbol.container_type);
+  const container = ownerType || db.LookupNamespace(null, symbol.container_type);
+  if (!container)
+    return null;
+  const accessor = [kinds.MemberAccessor, kinds.GlobalAccessor].includes(symbol.type);
+  let names = [symbol.symbol_name];
+  if (accessor) {
+    const stem = symbol.symbol_name.replace(/^(Get|Set)/, "");
+    names = [symbol.isWriteAccess ? "Set" + stem : "Get" + stem];
+  }
+  const members = names.flatMap((name) => container.findSymbols(name) || []).filter(Boolean);
+  if (members.some((member) => member.declaredModule))
+    return null;
+  const identities = [];
+  for (const member of members) {
+    const declaredType = member.containingType || ownerType;
+    if (declaredType == null ? void 0 : declaredType.declaredModule)
+      continue;
+    const owner = (declaredType == null ? void 0 : declaredType.name) || symbol.container_type || "";
+    const method = Array.isArray(member.args);
+    const kind = method ? !declaredType ? "namespaceFunction" : "function" : (ownerType == null ? void 0 : ownerType.isEnum) ? "enumValue" : "variable";
+    const nativeName = member.unrealName || member.name;
+    if (!nativeName)
+      continue;
+    const signature = method ? "(" + member.args.map((arg) => arg.typename).join(", ") + ")" + (member.isConst ? " const" : "") : "";
+    identities.push(identity(kind, owner, nativeName, signature));
+  }
+  if (!identities.length && (ownerType == null ? void 0 : ownerType.isEnum) && !ownerType.declaredModule) {
+    identities.push(identity("enumValue", ownerType.name, symbol.symbol_name));
+  }
+  if (!identities.length)
+    return null;
+  const unique = [...new Map(identities.map((item) => [JSON.stringify(item), item])).values()];
+  return { ...unique[0], candidates: JSON.stringify(unique) };
+}
+
 // third-party/vscode-unreal-angelscript/language-server/src/server.ts
 var connection = (0, import_node4.createConnection)(new import_node4.StreamMessageReader(process.stdin), new import_node4.StreamMessageWriter(process.stdout));
 var unreal;
 var hostname = "127.0.0.1";
-var port = -1;
+var port = 27099;
 var ParseQueue = [];
 var ParseQueueIndex = 0;
 var LoadQueue = [];
@@ -41333,7 +41493,7 @@ function connect_unreal() {
     }, 1e3);
   });
 }
-// connect_unreal(); // Patched: deferred until config received
+connect_unreal();
 var shouldSendDiagnosticRelatedInformation = false;
 var RootUris = [];
 connection.onInitialize((_params) => {
@@ -41922,60 +42082,6 @@ connection.onRequest("angelscript/getAPIDetails", (root) => {
   });
   return promise;
 });
-connection.onRequest("angelscript/getCppSymbol", (params) => {
-  let uri = params.uri;
-  let position = params.position;
-  connection.console.log(`[getCppSymbol] Request received - URI: ${uri}, Position: ${position.line}:${position.character}`);
-  let asmodule = GetAndParseModule(uri);
-  if (!asmodule) {
-    connection.console.log(`[getCppSymbol] Module not found for URI: ${uri}`);
-    return null;
-  }
-  if (!asmodule.resolved) {
-    connection.console.log(`[getCppSymbol] Module not resolved: ${uri}`);
-    return null;
-  }
-  connection.console.log(`[getCppSymbol] Module found and resolved: ${asmodule.modulename}`);
-  let cppSymbol = scriptsymbols.GetCppSymbol(asmodule, position);
-  if (!cppSymbol) {
-    connection.console.log(`[getCppSymbol] No C++ symbol found at position ${position.line}:${position.character}`);
-    return null;
-  }
-  connection.console.log(`[getCppSymbol] C++ symbol found: ${cppSymbol[0]}.${cppSymbol[1]}`);
-  return {
-    className: cppSymbol[0],
-    symbolName: cppSymbol[1]
-  };
-});
-connection.onRequest("angelscript/navigateToCpp", (params) => {
-  let uri = params.uri;
-  let position = params.position;
-  connection.console.log(`[navigateToCpp] Request received - URI: ${uri}, Position: ${position.line}:${position.character}`);
-  let asmodule = GetAndParseModule(uri);
-  if (!asmodule) {
-    connection.console.log(`[navigateToCpp] Module not found for URI: ${uri}`);
-    return false;
-  }
-  if (!asmodule.resolved) {
-    connection.console.log(`[navigateToCpp] Module not resolved: ${uri}`);
-    return false;
-  }
-  connection.console.log(`[navigateToCpp] Module found and resolved: ${asmodule.modulename}`);
-  let cppSymbol = scriptsymbols.GetCppSymbol(asmodule, position);
-  if (!cppSymbol) {
-    connection.console.log(`[navigateToCpp] No C++ symbol found at position ${position.line}:${position.character}`);
-    return false;
-  }
-  connection.console.log(`[navigateToCpp] C++ symbol found: ${cppSymbol[0]}.${cppSymbol[1]}`);
-  if (unreal) {
-    connection.console.log(`[navigateToCpp] Sending goto command to Unreal Engine`);
-    unreal.write(buildGoTo(cppSymbol[0], cppSymbol[1]));
-    return true;
-  }
-  connection.console.log(`[navigateToCpp] Not connected to Unreal Engine`);
-  return false;
-});
-
 connection.languages.inlineValue.on(function(params) {
   let asmodule = GetAndParseModule(params.textDocument.uri);
   if (!asmodule)
@@ -42155,3 +42261,17 @@ connection.languages.typeHierarchy.onSubtypes(function(params) {
   return GetTypeHierarchySubtypes(params.item);
 });
 connection.listen();
+connection.onRequest("angelscript/getCppSymbol", (params) => {
+  const module2 = GetAndParseModule(params.uri);
+  return getRiderCppSymbol(module2, params.position, database_exports, ASSymbolType);
+});
+connection.onRequest("angelscript/navigateToCpp", (params) => {
+  const module2 = GetAndParseModule(params.uri);
+  if (!module2 || !module2.resolved || !unreal)
+    return false;
+  const symbol = GetCppSymbol(module2, params.position);
+  if (!symbol)
+    return false;
+  unreal.write(buildGoTo(symbol[0], symbol[1]));
+  return true;
+});

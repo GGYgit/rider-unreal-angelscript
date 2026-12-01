@@ -20,6 +20,44 @@ async function bundle() {
       minify: false,
       sourcemap: false,
       logLevel: 'info',
+      plugins: [{
+        name: 'rider-native-navigation',
+        setup(build) {
+          build.onLoad({ filter: /[\\/]language-server[\\/]src[\\/]as_parser\.ts$/ }, async (args) => {
+            let source = await fs.promises.readFile(args.path, 'utf8');
+            // Dot-member symbols must retain the parser's write flag for property setters.
+            const pattern = /AddIdentifierSymbol\(scope, statement, node, symType, (usedSymbol|getAccessor|setAccessor)\.containingType, \1\.name\)/g;
+            const matches = source.match(pattern) || [];
+            if (matches.length !== 3) {
+              throw new Error(`Expected 3 member write-access sites, found ${matches.length}; review upstream parser changes.`);
+            }
+            source = source.replace(pattern, (match) => match.slice(0, -1) + ', parseContext.isWriteAccess)');
+            return { contents: source, loader: 'ts', resolveDir: path.dirname(args.path) };
+          });
+          build.onLoad({ filter: /[\\/]language-server[\\/]src[\\/]server\.ts$/ }, async (args) => {
+            const helper = path.join(projectRoot, 'scripts', 'lsp-cpp-navigation.ts').replace(/\\/g, '/');
+            const source = await fs.promises.readFile(args.path, 'utf8');
+            // Inject before bundling so esbuild resolves all imports and renamed symbols.
+            // Patching flattened JS identifiers previously produced ReferenceErrors.
+            const navigation = `
+import { getRiderCppSymbol } from ${JSON.stringify(helper)};
+connection.onRequest("angelscript/getCppSymbol", (params) => {
+  const module = GetAndParseModule(params.uri);
+  return getRiderCppSymbol(module, params.position, typedb, scriptfiles.ASSymbolType);
+});
+connection.onRequest("angelscript/navigateToCpp", (params) => {
+  const module = GetAndParseModule(params.uri);
+  if (!module || !module.resolved || !unreal) return false;
+  const symbol = scriptsymbols.GetCppSymbol(module, params.position);
+  if (!symbol) return false;
+  unreal.write(buildGoTo(symbol[0], symbol[1]));
+  return true;
+});
+`;
+            return { contents: source + navigation, loader: 'ts', resolveDir: path.dirname(args.path) };
+          });
+        },
+      }],
     });
 
     // Patch the bundled file to use stdin/stdout instead of IPC
@@ -78,104 +116,12 @@ async function bundle() {
       console.warn('⚠ Warning: Could not find NotifyDiagnostics pattern to patch');
     }
 
-    // Patch to defer initial Unreal connection until configuration is received
-    // Original: connect_unreal() called immediately on startup with default port 27099
-    // Patched: Set port to null initially, so first config always triggers connection
-    //
-    // This ensures the server uses the user-configured port from the start,
-    // rather than connecting on 27099 and then reconnecting.
-
-    // Step 1: Change initial port from 27099 to -1 (unconfigured)
-    // Using -1 instead of null to ensure != comparison works reliably
-    content = content.replace(
-      /var port = 27099;/,
-      'var port = -1;'
-    );
-
-    // Step 2: Comment out the immediate connect_unreal() call
-    content = content.replace(
-      /^connect_unreal\(\);$/m,
-      '// connect_unreal(); // Patched: deferred until config received'
-    );
-
-    console.log('✓ Patched to defer Unreal connection until configuration received');
-
-    // Patch to add C++ navigation request handlers
-    // These handlers allow the Rider plugin to get C++ symbol info and navigate to C++ code
-    const cppNavigationHandlers = `
-connection.onRequest("angelscript/getCppSymbol", (params) => {
-  let uri = params.uri;
-  let position = params.position;
-  connection.console.log(\`[getCppSymbol] Request received - URI: \${uri}, Position: \${position.line}:\${position.character}\`);
-  let asmodule = GetAndParseModule(uri);
-  if (!asmodule) {
-    connection.console.log(\`[getCppSymbol] Module not found for URI: \${uri}\`);
-    return null;
-  }
-  if (!asmodule.resolved) {
-    connection.console.log(\`[getCppSymbol] Module not resolved: \${uri}\`);
-    return null;
-  }
-  connection.console.log(\`[getCppSymbol] Module found and resolved: \${asmodule.modulename}\`);
-  let cppSymbol = scriptsymbols.GetCppSymbol(asmodule, position);
-  if (!cppSymbol) {
-    connection.console.log(\`[getCppSymbol] No C++ symbol found at position \${position.line}:\${position.character}\`);
-    return null;
-  }
-  connection.console.log(\`[getCppSymbol] C++ symbol found: \${cppSymbol[0]}.\${cppSymbol[1]}\`);
-  return {
-    className: cppSymbol[0],
-    symbolName: cppSymbol[1]
-  };
-});
-connection.onRequest("angelscript/navigateToCpp", (params) => {
-  let uri = params.uri;
-  let position = params.position;
-  connection.console.log(\`[navigateToCpp] Request received - URI: \${uri}, Position: \${position.line}:\${position.character}\`);
-  let asmodule = GetAndParseModule(uri);
-  if (!asmodule) {
-    connection.console.log(\`[navigateToCpp] Module not found for URI: \${uri}\`);
-    return false;
-  }
-  if (!asmodule.resolved) {
-    connection.console.log(\`[navigateToCpp] Module not resolved: \${uri}\`);
-    return false;
-  }
-  connection.console.log(\`[navigateToCpp] Module found and resolved: \${asmodule.modulename}\`);
-  let cppSymbol = scriptsymbols.GetCppSymbol(asmodule, position);
-  if (!cppSymbol) {
-    connection.console.log(\`[navigateToCpp] No C++ symbol found at position \${position.line}:\${position.character}\`);
-    return false;
-  }
-  connection.console.log(\`[navigateToCpp] C++ symbol found: \${cppSymbol[0]}.\${cppSymbol[1]}\`);
-  if (unreal) {
-    connection.console.log(\`[navigateToCpp] Sending goto command to Unreal Engine\`);
-    unreal.write(buildGoTo(cppSymbol[0], cppSymbol[1]));
-    return true;
-  }
-  connection.console.log(\`[navigateToCpp] Not connected to Unreal Engine\`);
-  return false;
-});
-`;
-
-    // Find the location to insert the handlers (after angelscript/getAPIDetails)
-    // Match the complete getAPIDetails handler ending with "return promise;\n});"
-    // Use a flag to ensure we only add once
-    let handlerAdded = false;
-    const insertionPoint = /connection\.onRequest\("angelscript\/getAPIDetails"[\s\S]*?return promise;\s*\}\);/;
-    content = content.replace(insertionPoint, (match) => {
-      if (!handlerAdded) {
-        handlerAdded = true;
-        return match + cppNavigationHandlers;
-      }
-      return match;
-    });
-
-    if (handlerAdded) {
-      console.log('✓ Patched to add C++ navigation request handlers');
-    } else {
-      console.warn('⚠ Warning: Could not find insertion point for C++ navigation handlers');
-    }
+    // Keep upstream's immediate connection to the default Unreal port (27099).
+    // Rider configuration is delivered asynchronously and LSP4IJ may restart an
+    // inactive server. Deferring the connection until didChangeConfiguration
+    // therefore leaves a restarted server permanently disconnected from Unreal.
+    // When a custom port is configured, the server's existing configuration
+    // handler reconnects to that port after the notification arrives.
 
     fs.writeFileSync(bundledPath, content);
     console.log('✓ Language server bundled and patched for stdio communication!');

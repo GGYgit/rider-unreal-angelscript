@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <PackageReference Include="JetBrains.Rider.SDK" Version="$(SdkVersion)" />
+    <PackageReference Include="JetBrains.Psi.Features.Cpp.Src.Core" Version="252.0.20251120.150646" PrivateAssets="all" />
   </ItemGroup>
 
 </Project>

@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Added
+- Resolve AngelScript references to native C++ classes, structs, enums, fields, functions, and accessors through Rider's C++ symbol cache and an RD protocol bridge.
+- Navigate native AngelScript namespaces and their functions to Unreal Blueprint function libraries using the default namespace prefix/suffix rules; retain overloads and ambiguous candidates for Rider's chooser.
+- Add navigation unit tests, bundled language-server regressions, and isolated Rider native-backend fixtures.
+
+### Fixed
+- Keep Ctrl+click and middle-click on Rider's standard declaration-navigation path; computing hover targets no longer performs navigation.
+- Preserve AngelScript declarations before native fallback, distinguish accessor reads and writes, and handle cancellation and transient backend failures.
+- Send complete language-server settings on startup and restart, connect to the configured Unreal port promptly, and detect Script folders before indexing completes.
+- Reevaluate .NET SDK imports after package restore so a clean build can load the C++ SDK.
+
 ## 0.9.10 - 2026-04-22
 
 ### Changed

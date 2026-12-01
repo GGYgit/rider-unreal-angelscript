@@ -4,9 +4,14 @@
   "description": "Bundles the AngelScript language server for the Rider plugin.",
   "main": "scripts/bundle-lsp.js",
   "scripts": {
+    "test": "npm run test:navigation",
+    "test:navigation": "npm run bundle:lsp && node --test scripts/test-cpp-navigation.cjs scripts/test-cpp-navigation-lsp.cjs",
     "bundle": "node scripts/bundle-lsp.js && node scripts/bundle-dap.js",
     "bundle:lsp": "node scripts/bundle-lsp.js",
     "bundle:dap": "node scripts/bundle-dap.js"
+  },
+  "engines": {
+    "node": ">=18.8.0"
   },
   "dependencies": {
     "esbuild": "^0.14.39"

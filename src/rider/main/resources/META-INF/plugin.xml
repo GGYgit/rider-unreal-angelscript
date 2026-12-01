@@ -56,6 +56,7 @@
 
         <!-- Navigation handler: filters excluded files and provides C++ navigation -->
         <gotoDeclarationHandler
+                order="first"
                 implementation="com.scriptacus.riderunrealangelscript.navigation.AngelScriptCppNavigationHandler"/>
 
         <!-- Settings/Preferences UI for AngelScript plugin -->
@@ -99,7 +100,7 @@
 
         <!-- Detect and register AngelScript Script folders as module content roots -->
         <postStartupActivity implementation="com.scriptacus.riderunrealangelscript.project.AngelScriptContentRootProvider"/>
-G    </extensions>
+    </extensions>
 
     <extensions defaultExtensionNs="com.redhat.devtools.lsp4ij">
         <server id="angelscript-lsp" factoryClass="com.scriptacus.riderunrealangelscript.lsp.AngelScriptLanguageServerFactory"/>

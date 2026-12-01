@@ -13,13 +13,13 @@ import com.intellij.util.xmlb.XmlSerializerUtil
 class AngelScriptLspSettings : PersistentStateComponent<AngelScriptLspSettings.State> {
 
     enum class CppNavigationStrategy {
-        /** Navigate to C++ using text-based symbol search in Rider. Requires C++ sources in project. */
+        /** Native Rider C++ symbol resolution. Keep the serialized name for existing settings. */
         TEXT_SEARCH {
-            override fun toString() = "Rider";
+            override fun toString() = "Rider C++ (recommended)";
         },
         /** Delegate C++ navigation to Unreal Engine. Opens in configured IDE via RiderLink. Works without C++ sources in Rider. */
         UNREAL_ENGINE {
-            override fun toString() = "Unreal";
+            override fun toString() = "Unreal (legacy)";
         }
     }
 

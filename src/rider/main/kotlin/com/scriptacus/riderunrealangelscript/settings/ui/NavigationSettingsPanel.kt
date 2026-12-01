@@ -19,8 +19,8 @@ class NavigationSettingsPanel(private val state: AngelScriptLspSettings.State) {
                 .comment("""
                     Controls how navigation from AngelScript to C++ symbols works:
                     <ul>
-                    <li><b>Rider</b>: Navigate directly in Rider using text-based symbol search in project.</li>
-                    <li><b>Unreal</b>: Delegate to Unreal Engine.</li>
+                    <li><b>Rider C++</b>: Resolve declarations using Rider's C++ symbol index. C++ sources must be loaded in the solution.</li>
+                    <li><b>Unreal</b>: Use the legacy Unreal navigation command when clicking a symbol.</li>
                     </ul>
                 """.trimIndent())
         }

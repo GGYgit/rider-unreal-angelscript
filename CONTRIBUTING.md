@@ -9,15 +9,17 @@ Thank you for your interest in contributing! This document provides guidelines a
 Before you begin, ensure you have the following installed:
 
 - **Java 21** - [Download from Adoptium](https://adoptium.net/)
-- **Node.js** - [Download from nodejs.org](https://nodejs.org/)
-- **.NET SDK** - [Download from Microsoft](https://dotnet.microsoft.com/download)
-- **JetBrains Rider** (2024.2 or newer) - For testing the plugin
+- **Node.js 20 or newer** - [Download from nodejs.org](https://nodejs.org/)
+- **.NET SDK 8** - [Download from Microsoft](https://dotnet.microsoft.com/download)
+- **JetBrains Rider 2025.2 or newer** - For testing; the configured build SDK is 2025.2.5
+
+See [BUILDING.md](BUILDING.md) for the supported build commands and the distinction between compilation, unit tests, native integration tests, and UI acceptance.
 
 ### Initial Setup
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/scriptacus/rider-unreal-angelscript.git
+   git clone --recurse-submodules https://github.com/GGYgit/rider-unreal-angelscript.git
    cd rider-unreal-angelscript
    ```
 
@@ -26,11 +28,12 @@ Before you begin, ensure you have the following installed:
    cp gradle.properties.template gradle.properties
    ```
 
-   Edit `gradle.properties` and set `org.gradle.java.home` to your Java 21 installation path:
+   Edit the ignored `gradle.properties` and set `org.gradle.java.home` to your Java 21 installation path, or remove it and use `JAVA_HOME`:
    - Example (Windows): `C:/Program Files/Java/jdk-21`
    - Example (macOS): `/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home`
    - Example (Linux): `/usr/lib/jvm/java-21-openjdk`
 
+   The template's `9999.0.0` version is for development. Choose a version in local properties or with `-PpluginVersion=...`; do not commit machine-specific paths. On Windows PowerShell, use `Copy-Item` to copy the template and `.\gradlew.bat` for Gradle commands.
 
 3. **Build the plugin**:
    ```bash
@@ -60,10 +63,15 @@ The IDE integration layer providing:
 Backend support for ReSharper and Rider:
 - Zone definitions for ReSharper component system
 - Built as separate .NET assemblies
+- Native C++ symbol lookup using Rider's index and declaration ranges
 
 **Key files:**
 - `IAngelscriptRiderPluginZone.cs` - ReSharper zone definition
+- `CppNativeSymbolResolver.cs` - Exact native identities, overloads, and function-library namespace mapping
+- `AngelScriptNativeNavigationHost.cs` - Side-effect-free solution RD query endpoint
 - `*.csproj` - Project files for each .NET component
+
+The shared protocol lives in `protocol/src/main/kotlin/model/rider/`. Regenerate it with `./gradlew :protocol:rdgen`; do not manually edit its generated Kotlin/C# models.
 
 ### 3. Language Server (`third-party/vscode-unreal-angelscript`)
 
@@ -108,6 +116,21 @@ npm run bundle
 ./gradlew test
 ```
 
+**Run focused navigation tests:**
+
+```bash
+./gradlew test --tests "com.scriptacus.riderunrealangelscript.navigation.*"
+```
+
+**Run LSP navigation tests:**
+
+```bash
+./gradlew buildLsp
+npm test
+```
+
+`buildLsp` installs npm dependencies; `npm test` rebuilds the LSP bundle before testing. The Node tests use a mock Unreal connection. Real RD→C++ checks require the isolated Rider fixture described in [src/test/native-navigation/README.md](src/test/native-navigation/README.md); they are not run by the plain Kotlin test task. Keep the test probe out of production plugins. Record the exact tests run and their results rather than treating a successful build as test completion.
+
 **Run .NET tests:**
 ```bash
 ./gradlew testDotNet
@@ -116,6 +139,16 @@ Or directly:
 ```bash
 dotnet test Scriptacus.RiderUnrealAngelscript.sln
 ```
+
+### Native Navigation Changes
+
+AS definitions take precedence over C++ targets. Native metadata must preserve the declaring owner, exported name, symbol kind, and all unresolved overload candidates. Do not turn a failed semantic lookup into a guessed text match.
+
+Target resolution and presentation must remain free of navigation side effects. Ctrl-hover must not open a file; actual navigation belongs to Rider's existing Go to Declaration actions. Do not add mouse listeners or change key bindings to implement cross-language navigation. Verify Ctrl+click, middle click, the configured keyboard action, candidate selection, and Back/Forward separately in a Rider sandbox.
+
+Namespace aliases currently follow the default AngelScript function-library rules. The resolver checks inheritance from `UBlueprintFunctionLibrary` and validates static function declarations; it does not infer a library from its name alone. It handles `UBlueprint`/`UKismet` prefixes and the `BlueprintFunctionLibrary`, `BlueprintLibrary`, `FunctionLibrary`, `Statics`, and `Library` suffixes. Custom namespace `ScriptName` metadata and custom stripping configurations are not supported yet. Keep those limits explicit when changing the resolver or documenting behavior.
+
+Preserve the LSP restart behavior: provide complete settings and resend them when a server enters `ServerStatus.started`. The project-scoped keep-alive lease and Unreal reconnect behavior are part of normal operation, not test infrastructure.
 
 ### Grammar Changes
 
@@ -137,16 +170,17 @@ If you modify the grammar files, you must regenerate the parser and lexer:
 
 ### LSP Server Changes
 
-The bundled language server and debug adapter are built from the `third-party/vscode-unreal-angelscript` submodule (a fork of [vscode-unreal-angelscript](https://github.com/Hazelight/vscode-unreal-angelscript)). The submodule is **pinned to a specific commit** and **not updated** - all changes are made directly to our fork.
+The bundled language server and debug adapter are built directly from TypeScript in the pinned `third-party/vscode-unreal-angelscript` submodule, based on [vscode-unreal-angelscript](https://github.com/Hazelight/vscode-unreal-angelscript). Rider adapters live in the repository's `scripts/` directory. Updating the pinned submodule requires reviewing those adapters and regenerating the bundles.
 
 #### Patching Strategy
 
-The build scripts (`scripts/bundle-lsp.js` and `scripts/bundle-dap.js`) automatically patch the bundled JavaScript after esbuild completes:
+The build scripts (`scripts/bundle-lsp.js` and `scripts/bundle-dap.js`) apply source transforms before bundling and compatibility patches to the generated JavaScript:
 
 **LSP Server Patching** (`scripts/bundle-lsp.js`):
-- **VSCode API Stubbing**: Replaces `import * as vscode` with stubs from `scripts/vscode-stub.js`
-- **Stdio Communication**: Patches IPC-based communication to use stdin/stdout instead
-- **Pattern**: `connection = server_1.createConnection(...)` → `connection = server_1.createConnection(process.stdin, process.stdout)`
+- **Native metadata**: Injects request handlers importing `scripts/lsp-cpp-navigation.ts` before esbuild resolves and flattens modules.
+- **Property write access**: Adds the parser's write flag at three verified member-access sites so metadata can distinguish getters and setters. If the expected sites change, bundling fails for review.
+- **Stdio communication**: Replaces IPC readers/writers with stdin/stdout streams.
+- **Unreal connection**: Supplies the default port and initial connection attempt; Rider sends the complete configured settings on each server start.
 
 **Debug Adapter Patching** (`scripts/bundle-dap.js`):
 - **VSCode API Stubbing**: Same as LSP server
@@ -155,14 +189,12 @@ The build scripts (`scripts/bundle-lsp.js` and `scripts/bundle-dap.js`) automati
 
 #### Making Changes
 
-Since we maintain a fork and don't update the submodule:
-
-1. **Modify the source** directly in `third-party/vscode-unreal-angelscript/`
+1. **Modify the appropriate source adapter** in `scripts/`. If an upstream change is required, update the submodule commit explicitly and document it.
 2. **Rebuild the bundles**: `npm run bundle` (or `npm run bundle:lsp` / `npm run bundle:dap` individually)
 3. **Bundled outputs**:
    - LSP: `src/rider/main/resources/js/angelscript-language-server.js`
    - DAP: `src/rider/main/resources/js/angelscript-debug-adapter.js`
-4. **Commit both** the source changes and the bundled outputs
+4. **Commit both** the source changes and regenerated bundled outputs. Do not hand-edit only the generated JavaScript.
 
 #### Best Practices
 
@@ -216,6 +248,8 @@ configuration protocol.
 
 3. **Test thoroughly**:
    - Run all tests: `./gradlew test testDotNet`
+   - For navigation changes, run the Node metadata/bundled-server tests and the focused Kotlin tests above
+   - Run the isolated native integration fixture when backend resolution changes
    - Test manually in sandbox: `./gradlew runIde`
    - Verify with a real Unreal Engine AngelScript project if possible
 

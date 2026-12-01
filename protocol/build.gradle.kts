@@ -22,8 +22,8 @@ val dotnetPluginId: String by rootProject
 val riderPluginId: String by rootProject
 
 rdgen {
-    val csOutput = File(rootDir, "src/dotnet/${dotnetPluginId}")
-    val ktOutput = File(rootDir, "src/rider/main/kotlin/com/jetbrains/rider/plugins/${riderPluginId.replace('.','/').toLowerCase()}")
+    val csOutput = File(rootDir, "src/dotnet/${dotnetPluginId}/Protocol")
+    val ktOutput = File(rootDir, "src/rider/main/kotlin/com/scriptacus/riderunrealangelscript/protocol")
 
     verbose = true
     packages = "model.rider"
@@ -32,7 +32,7 @@ rdgen {
         language = "kotlin"
         transform = "asis"
         root = "com.jetbrains.rider.model.nova.ide.IdeRoot"
-        namespace = "com.jetbrains.rider.model"
+        namespace = "com.scriptacus.riderunrealangelscript.protocol"
         directory = "$ktOutput"
     }
 
@@ -40,7 +40,7 @@ rdgen {
         language = "csharp"
         transform = "reversed"
         root = "com.jetbrains.rider.model.nova.ide.IdeRoot"
-        namespace = "JetBrains.Rider.Model"
+        namespace = "Scriptacus.RiderUnrealAngelscript.Protocol"
         directory = "$csOutput"
     }
 }
@@ -49,4 +49,20 @@ tasks.withType<RdGenTask> {
     val classPath = sourceSets["main"].runtimeClasspath
     dependsOn(classPath)
     classpath(classPath)
+
+    // Keep checked-in generated models stable across platforms and whitespace checks.
+    doLast {
+        listOf(
+            file("${rootDir}/src/dotnet/${dotnetPluginId}/Protocol"),
+            file("${rootDir}/src/rider/main/kotlin/com/scriptacus/riderunrealangelscript/protocol")
+        ).forEach { directory ->
+            fileTree(directory).matching {
+                include("**/*.Generated.cs", "**/*.Generated.kt")
+            }.forEach { generated ->
+                val content = generated.readText()
+                val normalized = content.lineSequence().joinToString("\n") { it.trimEnd() }.trimEnd() + "\n"
+                if (content != normalized) generated.writeText(normalized)
+            }
+        }
+    }
 }

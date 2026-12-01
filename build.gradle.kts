@@ -113,6 +113,7 @@ grammarKit {
 
 tasks.withType<KotlinCompile>().configureEach {
     dependsOn("generateAngelScriptParser")
+    dependsOn(":protocol:rdgen")
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
     }
@@ -163,6 +164,7 @@ val setBuildTool by tasks.registering {
 
 val compileDotNet by tasks.registering {
     dependsOn(setBuildTool)
+    dependsOn(":protocol:rdgen")
 
     // Capture project properties at configuration time
     val rootPath = rootDir
@@ -173,7 +175,9 @@ val compileDotNet by tasks.registering {
     doLast {
         val executable: String by setBuildTool.get().extra
         val arguments = (setBuildTool.get().extra["args"] as List<*>).toMutableList()
-        arguments.add("/t:Restore;Rebuild")
+        // Restore in a separate evaluation so newly restored C++ SDK imports are loaded.
+        arguments.add("/restore")
+        arguments.add("/t:Rebuild")
         execOps.exec {
             executable(executable)
             args(arguments)
@@ -346,7 +350,7 @@ val buildLsp by tasks.registering(Exec::class) {
 
     inputs.dir("third-party/vscode-unreal-angelscript/language-server/src")
     inputs.dir("third-party/vscode-unreal-angelscript/extension/src")
-    inputs.files("scripts/bundle-lsp.js", "scripts/bundle-dap.js")
+    inputs.files("scripts/bundle-lsp.js", "scripts/lsp-cpp-navigation.ts", "scripts/bundle-dap.js")
     outputs.file("src/rider/main/resources/js/angelscript-language-server.js")
     outputs.file("src/rider/main/resources/js/angelscript-debug-adapter.js")
 }

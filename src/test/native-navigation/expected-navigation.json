@@ -1,0 +1,385 @@
+[
+  {
+    "name": "class",
+    "kind": "class",
+    "owner": "AExampleCharacter",
+    "nativeName": "",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "resolved",
+    "expectedFile": "FixtureTypes.h",
+    "expectedOffsets": [
+      503
+    ]
+  },
+  {
+    "name": "struct",
+    "kind": "struct",
+    "owner": "FFixtureData",
+    "nativeName": "",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "resolved",
+    "expectedFile": "FixtureTypes.h",
+    "expectedOffsets": [
+      99
+    ]
+  },
+  {
+    "name": "enum",
+    "kind": "enum",
+    "owner": "EDeathState",
+    "nativeName": "",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "resolved",
+    "expectedFile": "FixtureTypes.h",
+    "expectedOffsets": [
+      140
+    ]
+  },
+  {
+    "name": "inherited-field-owner",
+    "kind": "variable",
+    "owner": "AExampleCharacter",
+    "nativeName": "HealthComponent",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "resolved",
+    "expectedFile": "FixtureTypes.h",
+    "expectedOffsets": [
+      601
+    ]
+  },
+  {
+    "name": "delegate-field",
+    "kind": "variable",
+    "owner": "UHealthComponent",
+    "nativeName": "OnDeath",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "resolved",
+    "expectedFile": "FixtureTypes.h",
+    "expectedOffsets": [
+      396
+    ]
+  },
+  {
+    "name": "enum-value",
+    "kind": "enumValue",
+    "owner": "EDeathState",
+    "nativeName": "Alive",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "resolved",
+    "expectedFile": "FixtureTypes.h",
+    "expectedOffsets": [
+      168
+    ]
+  },
+  {
+    "name": "enum-value-same-name-owner",
+    "kind": "enumValue",
+    "owner": "EOtherState",
+    "nativeName": "None",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "resolved",
+    "expectedFile": "FixtureTypes.h",
+    "expectedOffsets": [
+      216
+    ]
+  },
+  {
+    "name": "namespace-enum-type",
+    "kind": "enum",
+    "owner": "EEndPlayReason",
+    "nativeName": "",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "resolved",
+    "expectedFile": "FixtureTypes.h",
+    "expectedOffsets": [
+      274
+    ]
+  },
+  {
+    "name": "namespace-enum-value",
+    "kind": "enumValue",
+    "owner": "EEndPlayReason",
+    "nativeName": "Destroyed",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "resolved",
+    "expectedFile": "FixtureTypes.h",
+    "expectedOffsets": [
+      293
+    ]
+  },
+  {
+    "name": "same-line-macro-method",
+    "kind": "function",
+    "owner": "AExampleCharacter",
+    "nativeName": "Foo",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "resolved",
+    "expectedFile": "FixtureTypes.h",
+    "expectedOffsets": [
+      639
+    ]
+  },
+  {
+    "name": "method-implementation",
+    "kind": "function",
+    "owner": "AExampleCharacter",
+    "nativeName": "Foo",
+    "signature": "",
+    "action": "implementation",
+    "expectedStatus": "resolved",
+    "expectedFile": "FixtureTypes.cpp",
+    "expectedOffsets": [
+      212
+    ]
+  },
+  {
+    "name": "overloads",
+    "kind": "function",
+    "owner": "UHealthComponent",
+    "nativeName": "SetHealth",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "ambiguous",
+    "expectedFile": "FixtureTypes.h",
+    "expectedOffsets": [
+      426,
+      471
+    ]
+  },
+  {
+    "name": "qualified-native-name",
+    "kind": "function",
+    "owner": "IgnoredScriptWrapper",
+    "nativeName": "AExampleCharacter::Foo",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "resolved",
+    "expectedFile": "FixtureTypes.h",
+    "expectedOffsets": [
+      639
+    ]
+  },
+  {
+    "name": "wrong-owner-rejected",
+    "kind": "function",
+    "owner": "UHealthComponent",
+    "nativeName": "Foo",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "notFound",
+    "expectedFile": "",
+    "expectedOffsets": []
+  },
+  {
+    "name": "typedef-struct-alias",
+    "kind": "struct",
+    "owner": "FFixtureAlias",
+    "nativeName": "",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "resolved",
+    "expectedFile": "FixtureTypes.h",
+    "expectedOffsets": [
+      733
+    ]
+  },
+  {
+    "name": "crlf-file-frontend-offset",
+    "kind": "variable",
+    "owner": "ACrLfFixture",
+    "nativeName": "Value",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "resolved",
+    "expectedFile": "CrLfFixture.h",
+    "expectedOffsets": [
+      51
+    ]
+  },
+  {
+    "name": "generated-namespace-token",
+    "kind": "namespace",
+    "owner": "",
+    "nativeName": "ExampleActor",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "resolved",
+    "expectedFile": "NamespaceBindings.h",
+    "expectedOffsets": [
+      55
+    ]
+  },
+  {
+    "name": "generated-namespace-function",
+    "kind": "namespaceFunction",
+    "owner": "ExampleActor",
+    "nativeName": "GetExampleComponent",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "resolved",
+    "expectedFile": "NamespaceBindings.h",
+    "expectedOffsets": [
+      137
+    ]
+  },
+  {
+    "name": "generated-namespace-implementation",
+    "kind": "namespaceFunction",
+    "owner": "ExampleActor",
+    "nativeName": "GetExampleComponent",
+    "signature": "",
+    "action": "implementation",
+    "expectedStatus": "resolved",
+    "expectedFile": "NamespaceBindings.cpp",
+    "expectedOffsets": [
+      58
+    ]
+  },
+  {
+    "name": "shared-library-namespace",
+    "kind": "namespace",
+    "owner": "",
+    "nativeName": "Shared",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "ambiguous",
+    "expectedFile": "NamespaceBindings.h",
+    "expectedOffsets": [
+      200,
+      301
+    ]
+  },
+  {
+    "name": "shared-library-function",
+    "kind": "namespaceFunction",
+    "owner": "Shared",
+    "nativeName": "SharedMethod",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "ambiguous",
+    "expectedFile": "NamespaceBindings.h",
+    "expectedOffsets": [
+      276,
+      377
+    ]
+  },
+  {
+    "name": "nonlibrary-namespace-rejected",
+    "kind": "namespace",
+    "owner": "",
+    "nativeName": "Unrelated",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "notFound",
+    "expectedFile": "",
+    "expectedOffsets": []
+  },
+  {
+    "name": "nonlibrary-function-rejected",
+    "kind": "namespaceFunction",
+    "owner": "Unrelated",
+    "nativeName": "NotBound",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "notFound",
+    "expectedFile": "",
+    "expectedOffsets": []
+  },
+  {
+    "name": "nonstatic-library-method-rejected",
+    "kind": "namespaceFunction",
+    "owner": "ExampleActor",
+    "nativeName": "NonStatic",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "notFound",
+    "expectedFile": "",
+    "expectedOffsets": []
+  },
+  {
+    "name": "library-base-chain",
+    "kind": "namespaceFunction",
+    "owner": "Deep",
+    "nativeName": "DeepMethod",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "resolved",
+    "expectedFile": "NamespaceBindings.h",
+    "expectedOffsets": [
+      590
+    ]
+  },
+  {
+    "name": "library-prefix-and-suffix",
+    "kind": "namespace",
+    "owner": "",
+    "nativeName": "System",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "resolved",
+    "expectedFile": "NamespaceBindings.h",
+    "expectedOffsets": [
+      613
+    ]
+  },
+  {
+    "name": "actual-cpp-namespace",
+    "kind": "namespace",
+    "owner": "",
+    "nativeName": "NativeTools",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "resolved",
+    "expectedFile": "NamespaceBindings.h",
+    "expectedOffsets": [
+      724
+    ]
+  },
+  {
+    "name": "actual-cpp-namespace-function",
+    "kind": "namespaceFunction",
+    "owner": "NativeTools",
+    "nativeName": "Run",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "resolved",
+    "expectedFile": "NamespaceBindings.h",
+    "expectedOffsets": [
+      754
+    ]
+  },
+  {
+    "name": "explicit-qualified-native-class-function",
+    "kind": "namespaceFunction",
+    "owner": "Math",
+    "nativeName": "FMath::Lerp",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "resolved",
+    "expectedFile": "NamespaceBindings.h",
+    "expectedOffsets": [
+      804
+    ]
+  },
+  {
+    "name": "unrelated-qualified-base-rejected",
+    "kind": "namespace",
+    "owner": "",
+    "nativeName": "False",
+    "signature": "",
+    "action": "declaration",
+    "expectedStatus": "notFound",
+    "expectedFile": "",
+    "expectedOffsets": []
+  }
+]

@@ -1,205 +1,102 @@
 # Building from Source
 
-This guide covers building the Rider Unreal AngelScript plugin from source.
-
 ## Prerequisites
 
-- **Java 21** - [Download from Oracle](https://www.oracle.com/java/technologies/downloads/)
-- **Node.js** - [Download from nodejs.org](https://nodejs.org/)
-- **.NET SDK** - [Download from Microsoft](https://dotnet.microsoft.com/download)
+- Java 21 for Gradle and Rider frontend compilation.
+- Node.js 20 or newer and npm for bundling and the Node test runner.
+- .NET SDK 8 and the dependencies restored by the solution. The backend projects target .NET Framework 4.7.2.
+- Git with submodule support.
+
+The configured SDK baseline is Rider 2025.2.5. Keep `productVersion` in `gradle.properties` and `SdkVersion` in `src/dotnet/Plugin.props` aligned when changing it. Native navigation has also been exercised in Rider 2026.2.1 on Windows; that does not establish compatibility with every newer Rider SDK.
 
 ## Initial Setup
 
-1. Clone the repository with submodules:
-   ```bash
-   git clone --recurse-submodules https://github.com/scriptacus/rider-unreal-angelscript.git
-   cd rider-unreal-angelscript
-   ```
+Clone this fork with its pinned submodule:
 
-2. Copy `gradle.properties.template` to `gradle.properties`:
-   ```bash
-   cp gradle.properties.template gradle.properties
-   ```
-
-3. Edit `gradle.properties` to configure paths for your system (optional):
-   - Set Java home path if needed
-   - Customize build settings if desired
-
-## Building the Plugin
-
-Build the complete plugin distribution:
-```bash
-./gradlew buildPlugin
+```sh
+git clone --recurse-submodules https://github.com/GGYgit/rider-unreal-angelscript.git
+cd rider-unreal-angelscript
+cp gradle.properties.template gradle.properties
 ```
 
-The plugin ZIP will be created at:
+In PowerShell, use `Copy-Item gradle.properties.template gradle.properties` for the final command. For an existing checkout, initialize the submodule with `git submodule update --init --recursive`.
+
+Edit the ignored `gradle.properties`: set `org.gradle.java.home` to your Java 21 installation, or remove that property and use `JAVA_HOME`. The template's Java path is an example, not a portable default. Choose `pluginVersion` and `buildConfiguration` as needed; `9999.0.0` is a development version placeholder. Do not commit local installation paths or publishing credentials.
+
+Commands below run from the repository root. On Windows PowerShell, replace `./gradlew` with `.\gradlew.bat`. Initial builds need network access to restore Gradle, Rider, NuGet, and npm dependencies; use `--offline` only after the required Gradle artifacts are cached.
+
+## Build and Install
+
+Build all components and the distribution:
+
+```sh
+./gradlew buildPlugin -PpluginVersion=0.9.10-fixed6
 ```
-build/distributions/Scriptacus.RiderUnrealAngelscript-<version>.zip
-```
 
-You can install this ZIP file in Rider via **Settings** → **Plugins** → ⚙️ → **Install Plugin from Disk...**
+The build installs npm dependencies, bundles the LSP and debug adapter, generates the parser and RD model, compiles the Kotlin and .NET components, and assembles the plugin. The ZIP is written to `build/distributions/` and copied to `output/` as `Scriptacus.RiderUnrealAngelscript-<version>.zip`.
 
-## Development Tasks
+Install that ZIP through Rider **Settings → Plugins → Install Plugin from Disk**, then restart Rider. The version is supplied by Gradle; the source `plugin.xml` is patched during the build.
 
-### Running Rider with Plugin
+For development, launch a separate Rider sandbox:
 
-Launch a sandboxed Rider instance with the plugin installed:
-```bash
+```sh
 ./gradlew runIde
 ```
 
-This is useful for testing changes during development.
+`scripts/package-local.ps1` is an optional Windows packager for already-built artifacts. It reads a versioned composed JAR and Rider backend DLL/PDB, checks the JAR manifest, and refuses to overwrite an existing ZIP. Select the backend build with `-Configuration Debug` or `-Configuration Release`; the default is `Debug`. It does not build or test those artifacts. Prefer `buildPlugin` for a complete build.
 
-### Building Components Individually
+## Component Tasks
 
-**Compile the third-party language server:**
-```bash
-./gradlew compileThirdPartyLsp
-```
+| Task | Purpose |
+| --- | --- |
+| `./gradlew buildLsp` | Install npm dependencies and bundle LSP/DAP directly from the submodule's TypeScript sources. |
+| `./gradlew :protocol:rdgen` | Regenerate the Kotlin/C# solution protocol from `protocol/src/main/kotlin/model/rider/`. |
+| `./gradlew compileKotlin` | Compile the frontend, including parser and protocol generation dependencies. |
+| `./gradlew compileDotNet` | Restore and build the backend solution, including protocol generation. |
+| `./gradlew generateAngelScriptParser` | Regenerate parser/PSI sources; also depends on lexer generation. |
+| `./gradlew generateAngelScriptLexer` | Regenerate the lexer. |
 
-This compiles the TypeScript source from the VSCode extension to JavaScript. Happens automatically during `buildPlugin`.
+After npm dependencies are installed, `npm run bundle:lsp`, `npm run bundle:dap`, and `npm run bundle` provide direct bundling commands. There is no separate `compileThirdPartyLsp` task: esbuild consumes the TypeScript source directly.
 
-**Bundle the LSP server and debug adapter:**
-```bash
+## Tests
+
+Run the LSP metadata and bundled-server tests:
+
+```sh
 ./gradlew buildLsp
+npm test
 ```
 
-This bundles the compiled language server and debug adapter with esbuild. Happens automatically during `buildPlugin`.
+`buildLsp` installs the required npm dependencies. Alternatively, install them with `npm ci` and `npm --prefix third-party/vscode-unreal-angelscript ci`. `npm test` first rebuilds the LSP bundle, then runs metadata and bundled-server tests. Those tests use a synthetic AS project and a mock Unreal TCP endpoint on a temporary port; they do not require a running Unreal Editor.
 
-**Build .NET components:**
-```bash
-./gradlew compileDotNet
+Run the focused Kotlin navigation tests with the standard Gradle task:
+
+```sh
+./gradlew test --tests "com.scriptacus.riderunrealangelscript.navigation.*"
 ```
 
-**Generate parser from grammar:**
-```bash
-./gradlew generateAngelScriptParser
-```
+These tests cover native identity routing, overload candidates, cache expiry, and navigation targets that remain side-effect free during inspection. They do not exercise actual mouse/keymap dispatch.
 
-Run this after making changes to `src/main/bnf/AngelScript.bnf`.
+Run the broader test suites:
 
-**Generate lexer:**
-```bash
-./gradlew generateAngelScriptLexer
-```
-
-Run this after making changes to `src/main/jflex/AngelScript.flex`.
-
-### Running Tests
-
-**Run all tests:**
-```bash
+```sh
 ./gradlew test testDotNet
 ```
 
-**Run Kotlin/parser tests only:**
-```bash
-./gradlew test
-```
+The existing Gradle configuration excludes formatter and folding tests that need full Rider infrastructure. See [src/test/README.md](src/test/README.md) for parser fixtures. For real solution-protocol and C++ index tests, use the separate fixture and instructions in [src/test/native-navigation/README.md](src/test/native-navigation/README.md). Those tests require Rider and are not part of the plain JUnit command. Do not package their startup probe in a release plugin.
 
-**Run specific test:**
-```bash
-./gradlew test --tests "*AngelScriptErrorRecoveryTest*"
-```
+For UI acceptance, verify Ctrl-hover leaves the editor in place, then exercise Go to Declaration through Ctrl+click, middle click, and the configured keyboard shortcut. Check overload selection and navigation history. The plugin uses Rider's existing actions and does not change key bindings.
 
-**Run .NET tests:**
-```bash
-./gradlew testDotNet
-```
-
-Or directly:
-```bash
-dotnet test Scriptacus.RiderUnrealAngelscript.sln --logger GitHubActions
-```
-
-## Project Structure
-
-The plugin consists of three main components:
-
-1. **Kotlin/IntelliJ Platform** (`src/rider/main/kotlin`)
-   - IDE integration, LSP client, syntax highlighting
-   - Built by Gradle
-
-2. **.NET/ReSharper** (`src/dotnet`)
-   - Backend support for ReSharper and Rider
-   - Built by Gradle (calls MSBuild/dotnet)
-
-3. **Language Server** (`third-party/vscode-unreal-angelscript`)
-   - Bundled LSP server from the VSCode extension
-   - Bundled via esbuild (npm scripts)
-
-## Development Workflow
-
-When working on different parts of the plugin:
-
-1. **Grammar changes** (`src/main/bnf/AngelScript.bnf`):
-   - Run `./gradlew generateAngelScriptParser`
-   - Then `./gradlew buildPlugin` or `runIde`
-
-2. **Lexer changes** (`src/main/jflex/AngelScript.flex`):
-   - Run `./gradlew generateAngelScriptLexer`
-   - Then `./gradlew buildPlugin` or `runIde`
-
-3. **Kotlin code changes** (`src/rider/main/kotlin`):
-   - Run `./gradlew buildPlugin` or `runIde`
-
-4. **.NET changes** (`src/dotnet`):
-   - Run `./gradlew compileDotNet`
-   - Then `./gradlew buildPlugin` or `runIde`
-
-5. **Language server changes** (`third-party/vscode-unreal-angelscript`):
-   - Run `./gradlew compileThirdPartyLsp buildLsp`
-   - Or just run `./gradlew buildPlugin` or `runIde` (automatically rebuilds if source changed)
-
-The `prepareSandbox` task (run by `buildPlugin` and `runIde`) orchestrates building all components and assembling them into the plugin distribution.
+The standard focused Gradle task passed all 20 navigation tests from a fresh ASCII-path copy of the current sources, with generation, compilation, instrumentation, and test tasks enabled. Earlier local validation also passed 51 Node tests and 30 real RD→C++ checks in Rider 2026.2.1. This validates the focused navigation suite, not the complete `test testDotNet` suite. Actual mouse navigation remains a separate UI acceptance check.
 
 ## Troubleshooting
 
-### Build fails with "Java not found"
-Ensure `JAVA_HOME` is set correctly or configure the path in `gradle.properties`.
+- **Java not found or invalid Java home:** check `JAVA_HOME` and the local `org.gradle.java.home` property. Java 21 is required.
+- **Missing language-server sources:** run `git submodule update --init --recursive` and rebuild.
+- **npm not found:** ensure `node --version` and `npm --version` work. Gradle also accepts the `npm.executable` property or `NPM_EXECUTABLE` environment variable.
+- **Dependency resolution fails offline:** retry with network access and without `--offline`. Do not bypass generation or compilation tasks to create a release from stale artifacts.
+- **Compiled test classes cannot be found on Windows:** with Gradle 8.13 and JBR 21 on a non-UTF-8 system code page, the Java launcher can decode the UTF-8 worker argument file incorrectly when classpath entries contain non-ASCII characters. Use ASCII paths for the checkout and Gradle cache, then run the same standard test task. This does not require disabling instrumentation or changing the tests.
+- **.NET restore/build fails:** check `dotnet --info`, NuGet access, and the configured SDK versions. Windows is the environment used for the native navigation integration checks.
+- **Parser expectations change:** regenerate the parser and review the affected fixtures before updating expected output.
 
-### Build fails with "Could not resolve third-party/vscode-unreal-angelscript/language-server/out/server.js"
-The git submodule wasn't initialized. Run:
-```bash
-git submodule update --init --recursive
-```
-
-Then rebuild:
-```bash
-./gradlew buildPlugin
-```
-
-Gradle will automatically compile the language server and install dependencies.
-
-### Build fails with "npm not found in PATH"
-Ensure Node.js is installed and `npm` is available in PATH:
-```bash
-node --version
-npm --version
-```
-
-If Node.js is installed but not in PATH, you can set the npm executable location:
-```bash
-./gradlew buildPlugin -Pnpm.executable=/path/to/npm
-```
-
-### .NET build fails
-Ensure .NET SDK is installed:
-```bash
-dotnet --version
-```
-
-### Tests fail with parser errors
-After grammar changes, always regenerate the parser:
-```bash
-./gradlew generateAngelScriptParser
-```
-
-## Additional Resources
-
-- [CONTRIBUTING.md](CONTRIBUTING.md) - Contribution guidelines and workflow
-- [CLAUDE.md](CLAUDE.md) - Project guidelines for AI-assisted development
-- [docs/](docs/) - Technical documentation
-  - [ERROR_RECOVERY_STRATEGY.md](docs/ERROR_RECOVERY_STRATEGY.md) - Parser error recovery
-  - [GRAMMAR_MAINTENANCE_STRATEGY.md](docs/GRAMMAR_MAINTENANCE_STRATEGY.md) - Grammar maintenance
-  - [DEBUGGING.md](docs/DEBUGGING.md) - Debugging setup
+See [CONTRIBUTING.md](CONTRIBUTING.md) for source-change guidelines and [LOCAL_FIXES.zh-CN.md](LOCAL_FIXES.zh-CN.md) for the current navigation behavior and limitations in Chinese.

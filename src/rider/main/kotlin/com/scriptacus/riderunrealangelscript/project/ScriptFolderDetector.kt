@@ -22,6 +22,14 @@ object ScriptFolderDetector {
         val scriptFolders = mutableSetOf<VirtualFile>()
         val scope = GlobalSearchScope.projectScope(project)
 
+        // Unreal projects opened from a .uproject can run this activity before
+        // FilenameIndex has exposed the .uproject file, even in smart mode.
+        // The project-level Script directory is deterministic, so detect it
+        // directly as a reliable fallback.
+        project.baseDir.findChild("Script")
+            ?.takeIf { it.isDirectory }
+            ?.let(scriptFolders::add)
+
         // Find all .uproject files and check for Script folders
         val uprojectFiles = FilenameIndex.getAllFilesByExt(project, "uproject", scope)
         for (uprojectFile in uprojectFiles) {

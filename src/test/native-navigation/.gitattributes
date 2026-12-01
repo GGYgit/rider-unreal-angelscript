@@ -1,0 +1,7 @@
+# Source offsets in expected-navigation.json use IntelliJ's LF document model.
+*.h text eol=lf
+*.cpp text eol=lf
+*.sln text eol=lf
+*.vcxproj text eol=lf
+# Keep this file on disk as CRLF to exercise Rider's document-offset conversion.
+CrLfFixture.h text eol=crlf
