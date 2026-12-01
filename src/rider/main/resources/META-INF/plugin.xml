@@ -1,7 +1,7 @@
 <idea-plugin require-restart="true">
     <id>com.scriptacus.rider-unreal-angelscript</id>
     <name>Rider Unreal Angelscript</name>
-    <version>0.9.10</version>
+    <version>0.9.11</version>
     <vendor url="https://github.com/scriptacus/rider-unreal-angelscript">scriptacus</vendor>
 
     <idea-version since-build="252"/>

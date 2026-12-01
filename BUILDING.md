@@ -30,7 +30,7 @@ Commands below run from the repository root. On Windows PowerShell, replace `./g
 Build all components and the distribution:
 
 ```sh
-./gradlew buildPlugin -PpluginVersion=0.9.10-fixed6
+./gradlew buildPlugin -PpluginVersion=0.9.11
 ```
 
 The build installs npm dependencies, bundles the LSP and debug adapter, generates the parser and RD model, compiles the Kotlin and .NET components, and assembles the plugin. The ZIP is written to `build/distributions/` and copied to `output/` as `Scriptacus.RiderUnrealAngelscript-<version>.zip`.

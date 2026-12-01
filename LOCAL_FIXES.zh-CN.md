@@ -38,7 +38,7 @@
 ./gradlew buildLsp
 npm test
 ./gradlew test --tests "com.scriptacus.riderunrealangelscript.navigation.*"
-./gradlew buildPlugin -PpluginVersion=0.9.10-fixed6
+./gradlew buildPlugin -PpluginVersion=0.9.11
 ```
 
 `buildLsp` 安装 npm 依赖；`npm test` 会先重新生成 LSP bundle，再执行元数据和模拟 Unreal 连接测试。
