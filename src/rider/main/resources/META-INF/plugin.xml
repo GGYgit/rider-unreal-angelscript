@@ -1,7 +1,7 @@
 <idea-plugin require-restart="true">
     <id>com.scriptacus.rider-unreal-angelscript</id>
     <name>Rider Unreal Angelscript</name>
-    <version>0.9.11</version>
+    <version>0.9.12</version>
     <vendor url="https://github.com/scriptacus/rider-unreal-angelscript">scriptacus</vendor>
 
     <idea-version since-build="252"/>
@@ -54,7 +54,7 @@
                                         implementationClass="com.scriptacus.riderunrealangelscript.lang.AngelScriptMethodSeparatorProvider"/>
         <lang.foldingBuilder language="angelscript" implementationClass="com.scriptacus.riderunrealangelscript.lang.AngelScriptFoldingBuilder"/>
 
-        <!-- Navigation handler: filters excluded files and provides C++ navigation -->
+        <!-- Native declaration navigation, including AS declaration-to-usages navigation -->
         <gotoDeclarationHandler
                 order="first"
                 implementation="com.scriptacus.riderunrealangelscript.navigation.AngelScriptCppNavigationHandler"/>

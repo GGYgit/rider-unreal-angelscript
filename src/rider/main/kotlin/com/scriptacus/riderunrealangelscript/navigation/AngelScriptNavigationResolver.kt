@@ -47,6 +47,18 @@ internal data class NavigationDestination(
     val signature: String = ""
 )
 
+internal fun NavigationDestination.isSourceDeclaration(snapshot: NavigationSnapshot): Boolean {
+    val targetUri = if (path.startsWith("file:")) URI(path) else Paths.get(path).toUri()
+    val sourceUri = URI(snapshot.uri)
+    val sameFile = if (com.intellij.openapi.util.SystemInfo.isWindows) {
+        targetUri.normalize().path.equals(sourceUri.normalize().path, ignoreCase = true) &&
+            targetUri.authority.orEmpty().equals(sourceUri.authority.orEmpty(), ignoreCase = true)
+    } else targetUri.normalize() == sourceUri.normalize()
+    if (!sameFile) return false
+    return if (offset >= 0) offset == snapshot.offset
+    else line == snapshot.line && character == snapshot.character
+}
+
 internal data class NavigationResolution(
     val status: String,
     val targets: List<NavigationDestination> = emptyList(),
@@ -210,7 +222,11 @@ internal class AngelScriptNavigationResolver(private val project: Project) : Dis
                         if (scriptTargets.isNotEmpty()) {
                             val allowed = scriptTargets.filterNot { isExcluded(it.path, snapshot.ignorePatterns) }
                             CompletableFuture.completedFuture(
-                                NavigationResolution(if (allowed.isEmpty()) "excluded" else "resolved", allowed)
+                                NavigationResolution(when {
+                                    allowed.isEmpty() -> "excluded"
+                                    allowed.any { it.isSourceDeclaration(snapshot) } -> "usages"
+                                    else -> "resolved"
+                                }, allowed)
                             )
                         } else {
                             resolveNative(request, server)

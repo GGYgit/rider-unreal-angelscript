@@ -33,6 +33,7 @@ namespace ScriptHelpers { void OnlyScript() {} }
 namespace ExtendedNative { void ScriptTouch() {} }
 class APlayerCharacter : AExampleCharacter
 {
+    UPROPERTY(EditDefaultsOnly)
     int LocalField;
     void LocalFunction() {}
     UFUNCTION(BlueprintOverride)
@@ -60,8 +61,35 @@ class APlayerCharacter : AExampleCharacter
         LocalFunction();
         NativeEvent();
         FScriptData ScriptData;
+        ScriptData.Value = LocalValue;
         EScriptState ScriptState = EScriptState::Alive;
     }
+    void LocalScopes()
+    {
+        int Count = 1;
+        { int Count = 2; int InnerCopy = Count; }
+        int OuterCopy = Count;
+    }
+}
+`;
+const otherScript = `import Fixture;
+class AUnrelated
+{
+    int LocalField;
+    void LocalFunction() {}
+    void Test() { LocalField = 1; LocalFunction(); }
+}
+void UseActor(APlayerCharacter Actor)
+{
+    int Copy = Actor.LocalField;
+    Actor.LocalField = Copy;
+    Actor.LocalFunction();
+    FScriptData Data;
+    Data.Value = 3;
+    EScriptState State = EScriptState::Alive;
+    ScriptHelpers::OnlyScript();
+    // Actor.LocalField Actor.LocalFunction()
+    FString Text = "LocalField LocalFunction";
 }
 `;
 
@@ -93,6 +121,9 @@ test('bundled LSP resolves real AS symbols to native identities without navigati
     const work = fs.mkdtempSync(path.join(root, 'build/tmp/cpp-navigation-lsp-'));
     const asPath = path.join(work, 'Fixture.as');
     fs.writeFileSync(asPath, script);
+    const otherPath = path.join(work, 'Uses.as');
+    fs.writeFileSync(otherPath, otherScript);
+    const otherUri = pathToFileURL(otherPath).href;
     const uri = pathToFileURL(asPath).href;
     const sockets = new Set();
     const sentMessageTypes = [];
@@ -259,5 +290,64 @@ test('bundled LSP resolves real AS symbols to native identities without navigati
         await definition('HealthComponent.OnDeath', 'OnDeath');
         await new Promise(resolve => setTimeout(resolve, 25));
         assert.equal(sentMessageTypes.includes(21), false, 'no UE GoToDefinition emitted by metadata/definition queries');
+    });
+
+    const references = (fragment, token, includeDeclaration = false) => request('textDocument/references', {
+        textDocument: { uri }, position: position(fragment, token), context: { includeDeclaration },
+    });
+    const locationKey = location => `${decodeURIComponent(location.uri).toLowerCase()}:${location.range.start.line}:${location.range.start.character}`;
+    const expectedKey = (text, fileUri, fragment, token, occurrence = 0) => {
+        let offset = -1;
+        for (let i = 0; i <= occurrence; i++) offset = text.indexOf(fragment, offset + 1);
+        assert.ok(offset >= 0, `Missing expected reference ${fragment}`);
+        offset += fragment.indexOf(token);
+        const before = text.slice(0, offset).split('\n');
+        return `${decodeURIComponent(fileUri).toLowerCase()}:${before.length - 1}:${before.at(-1).length}`;
+    };
+    const here = (fragment, token, occurrence) => expectedKey(script, uri, fragment, token, occurrence);
+    const there = (fragment, token, occurrence) => expectedKey(otherScript, otherUri, fragment, token, occurrence);
+    const referenceCases = [
+        ['UPROPERTY member across files', 'int LocalField;', 'LocalField', [
+            here('LocalField = LocalValue', 'LocalField'), there('Copy = Actor.LocalField', 'LocalField'), there('Actor.LocalField = Copy', 'LocalField'),
+        ]],
+        ['member function across files', 'void LocalFunction()', 'LocalFunction', [
+            here('LocalFunction();', 'LocalFunction'), there('Actor.LocalFunction();', 'LocalFunction'),
+        ]],
+        ['local variable', 'int LocalValue', 'LocalValue', [here('LocalField = LocalValue', 'LocalValue'), here('ScriptData.Value = LocalValue', 'LocalValue')]],
+        ['parameter', 'int Argument', 'Argument', [here('LocalValue = Argument', 'Argument')]],
+        ['outer local excludes shadowed local', 'int Count = 1', 'Count', [here('OuterCopy = Count', 'Count')]],
+        ['inner local excludes enclosing local', 'int Count = 2', 'Count', [here('InnerCopy = Count', 'Count')]],
+        ['class', 'class APlayerCharacter', 'APlayerCharacter', [there('APlayerCharacter Actor', 'APlayerCharacter')]],
+        ['struct', 'struct FScriptData', 'FScriptData', [here('FScriptData ScriptData', 'FScriptData'), there('FScriptData Data', 'FScriptData')]],
+        ['struct field', 'int Value;', 'Value', [here('ScriptData.Value =', 'Value'), there('Data.Value =', 'Value')]],
+        ['enum', 'enum EScriptState', 'EScriptState', [here('EScriptState ScriptState', 'EScriptState'), here('EScriptState::Alive', 'EScriptState'), there('EScriptState State', 'EScriptState'), there('EScriptState::Alive', 'EScriptState')]],
+        ['enum value', 'EScriptState { Alive', 'Alive', [here('EScriptState::Alive', 'Alive'), there('EScriptState::Alive', 'Alive')]],
+        ['namespace', 'namespace ScriptHelpers', 'ScriptHelpers', [here('ScriptHelpers::OnlyScript()', 'ScriptHelpers'), there('ScriptHelpers::OnlyScript()', 'ScriptHelpers')]],
+        ['namespace function', 'void OnlyScript()', 'OnlyScript', [here('ScriptHelpers::OnlyScript()', 'OnlyScript'), there('ScriptHelpers::OnlyScript()', 'OnlyScript')]],
+        ['unused local', 'int OuterCopy', 'OuterCopy', []],
+    ];
+    for (const [name, fragment, token, expected] of referenceCases) {
+        await t.test(`semantic usages: ${name}`, async () => {
+            const withoutDeclaration = await references(fragment, token);
+            assert.deepEqual(withoutDeclaration.map(locationKey).sort(), [...expected].sort());
+            const withDeclaration = await references(fragment, token, true);
+            assert.deepEqual(withDeclaration.map(locationKey).sort(), [...expected, here(fragment, token)].sort());
+            // Declaration navigation compares the token start with the LSP definition location.
+            const declarations = await definition(fragment, token);
+            assert.ok([declarations].flat().some(location => locationKey(location) === here(fragment, token)), 'declaration resolves to its own identifier');
+        });
+    }
+    await t.test('usage query from a reference resolves the same semantic symbol', async () => {
+        assert.deepEqual(await references('LocalField = LocalValue', 'LocalField'), await references('int LocalField;', 'LocalField'));
+    });
+    await t.test('workspace usage queries never trigger Unreal navigation', () => {
+        assert.equal(sentMessageTypes.includes(21), false);
+    });
+    await t.test('usage query refreshes after another open file changes', async () => {
+        send({ jsonrpc: '2.0', method: 'textDocument/didOpen', params: { textDocument: { uri: otherUri, languageId: 'angelscript', version: 1, text: otherScript } } });
+        const changed = otherScript.replace('int Copy = Actor.LocalField;', 'int Copy = 0;');
+        send({ jsonrpc: '2.0', method: 'textDocument/didChange', params: { textDocument: { uri: otherUri, version: 2 }, contentChanges: [{ text: changed }] } });
+        const result = await references('int LocalField;', 'LocalField');
+        assert.deepEqual(result.map(locationKey).sort(), [here('LocalField = LocalValue', 'LocalField'), expectedKey(changed, otherUri, 'Actor.LocalField = Copy', 'LocalField')].sort());
     });
 });

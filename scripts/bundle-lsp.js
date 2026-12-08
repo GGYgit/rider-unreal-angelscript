@@ -23,6 +23,14 @@ async function bundle() {
       plugins: [{
         name: 'rider-native-navigation',
         setup(build) {
+          build.onLoad({ filter: /[\\/]language-server[\\/]src[\\/]references\.ts$/ }, async (args) => {
+            let source = await fs.promises.readFile(args.path, 'utf8');
+            const site = '// Need to check if the symbol is within where our symbol is declared';
+            if (source.split(site).length !== 2) throw new Error('Review upstream local-reference scope filtering.');
+            source = source.replace(site,
+              'if (asmodule.getScopeDeclaringLocalSymbol(symbol) !== declaredScope) continue;\n            ' + site);
+            return { contents: source, loader: 'ts', resolveDir: path.dirname(args.path) };
+          });
           build.onLoad({ filter: /[\\/]language-server[\\/]src[\\/]as_parser\.ts$/ }, async (args) => {
             let source = await fs.promises.readFile(args.path, 'utf8');
             // Dot-member symbols must retain the parser's write flag for property setters.
@@ -36,11 +44,27 @@ async function bundle() {
           });
           build.onLoad({ filter: /[\\/]language-server[\\/]src[\\/]server\.ts$/ }, async (args) => {
             const helper = path.join(projectRoot, 'scripts', 'lsp-cpp-navigation.ts').replace(/\\/g, '/');
-            const source = await fs.promises.readFile(args.path, 'utf8');
+            let source = await fs.promises.readFile(args.path, 'utf8');
+            const referencesHelper = path.join(projectRoot, 'scripts', 'lsp-references.ts').replace(/\\/g, '/');
+            // vscode-uri lowercases Windows drive letters in fsPath; didOpen and roots may retain them.
+            // Different module names for the same file break imports, definitions and cross-file references.
+            const moduleRoot = /if \(modulename\.startsWith\(rootUri\)\) \{\s*modulename = modulename\.replace\(rootUri, ""\);/g;
+            if ((source.match(moduleRoot) || []).length !== 1) throw new Error('Review upstream module-root matching.');
+            source = source.replace(moduleRoot, `const comparableUri = process.platform === 'win32' ? modulename.toLowerCase() : modulename;
+        const comparableRoot = process.platform === 'win32' ? rootUri.toLowerCase() : rootUri;
+        if (comparableUri.startsWith(comparableRoot.endsWith('/') ? comparableRoot : comparableRoot + '/')) {
+            modulename = modulename.slice(rootUri.length);`);
+            const referencesHandler = /connection\.onReferences\([\s\S]+?\r?\n\}\);/g;
+            if ((source.match(referencesHandler) || []).length !== 1) throw new Error('Review upstream references handler.');
+            source = source.replace(referencesHandler, `connection.onReferences((params, token) => {
+  if (!CanResolveModules() || LoadQueue.length !== 0) return null;
+  return findRiderReferences(params, token, scriptfiles, scriptsymbols, scriptreferences);
+});`);
             // Inject before bundling so esbuild resolves all imports and renamed symbols.
             // Patching flattened JS identifiers previously produced ReferenceErrors.
             const navigation = `
 import { getRiderCppSymbol } from ${JSON.stringify(helper)};
+import { findRiderReferences } from ${JSON.stringify(referencesHelper)};
 connection.onRequest("angelscript/getCppSymbol", (params) => {
   const module = GetAndParseModule(params.uri);
   return getRiderCppSymbol(module, params.position, typedb, scriptfiles.ASSymbolType);

@@ -25299,6 +25299,59 @@ var import_net = require("net");
 var import_vscode_uri = __toESM(require_umd());
 
 // third-party/vscode-unreal-angelscript/language-server/src/as_parser.ts
+var as_parser_exports = {};
+__export(as_parser_exports, {
+  ASAnnotatedCall: () => ASAnnotatedCall,
+  ASDelegateBind: () => ASDelegateBind,
+  ASElement: () => ASElement,
+  ASKeywords: () => ASKeywords,
+  ASLiteralAsset: () => ASLiteralAsset,
+  ASModule: () => ASModule,
+  ASScope: () => ASScope,
+  ASScopeType: () => ASScopeType,
+  ASSemanticSymbol: () => ASSemanticSymbol,
+  ASStatement: () => ASStatement,
+  ASSymbolType: () => ASSymbolType,
+  ASVariable: () => ASVariable,
+  ClearAllResolvedModules: () => ClearAllResolvedModules,
+  CollapseNamespaceFromNode: () => CollapseNamespaceFromNode,
+  DisambiguateFunctionOverloadsFromOverriddenFunctions: () => DisambiguateFunctionOverloadsFromOverriddenFunctions,
+  GetAllLoadedModules: () => GetAllLoadedModules,
+  GetAllParsedModules: () => GetAllParsedModules,
+  GetConstantNumberFromNode: () => GetConstantNumberFromNode,
+  GetModule: () => GetModule,
+  GetModuleByUri: () => GetModuleByUri,
+  GetModulesPotentiallyImporting: () => GetModulesPotentiallyImporting,
+  GetModulesPotentiallyImportingMultiple: () => GetModulesPotentiallyImportingMultiple,
+  GetModulesPotentiallyImportingNamespace: () => GetModulesPotentiallyImportingNamespace,
+  GetModulesPotentiallyImportingSymbol: () => GetModulesPotentiallyImportingSymbol,
+  GetOrCreateModule: () => GetOrCreateModule,
+  GetOverloadMethodForOperator: () => GetOverloadMethodForOperator,
+  GetScriptSettings: () => GetScriptSettings,
+  GetSymbolLocation: () => GetSymbolLocation,
+  GetSymbolLocationInScope: () => GetSymbolLocationInScope,
+  GetTypeSymbolLocation: () => GetTypeSymbolLocation,
+  IsPrimitiveLiteralNode: () => IsPrimitiveLiteralNode,
+  ModuleDatabase: () => ModuleDatabase,
+  NormalizeUri: () => NormalizeUri,
+  ParseModule: () => ParseModule,
+  ParseModuleAndDependencies: () => ParseModuleAndDependencies,
+  ParseStatement: () => ParseStatement,
+  PostProcessModuleTypes: () => PostProcessModuleTypes,
+  PostProcessModuleTypesAndDependencies: () => PostProcessModuleTypesAndDependencies,
+  RecursiveMarkDependentModules: () => RecursiveMarkDependentModules,
+  ResolveFunctionFromExpression: () => ResolveFunctionFromExpression,
+  ResolveFunctionOverloadsFromExpression: () => ResolveFunctionOverloadsFromExpression,
+  ResolveFunctionOverloadsFromIdentifier: () => ResolveFunctionOverloadsFromIdentifier,
+  ResolveModule: () => ResolveModule,
+  ResolveTypeFromExpression: () => ResolveTypeFromExpression,
+  ScriptLiteralAssetsByName: () => ScriptLiteralAssetsByName,
+  SetInitialParseDone: () => SetInitialParseDone,
+  UpdateModuleFromContent: () => UpdateModuleFromContent,
+  UpdateModuleFromContentChanges: () => UpdateModuleFromContentChanges,
+  UpdateModuleFromDisk: () => UpdateModuleFromDisk,
+  node_types: () => node_types
+});
 var import_vscode_languageserver_textdocument = __toESM(require_main5());
 var import_vscode_languageserver = __toESM(require_main4());
 var fs = __toESM(require("fs"));
@@ -27735,6 +27788,16 @@ var ASKeywords = [
   "switch",
   "fallthrough"
 ];
+var ASScopeType = /* @__PURE__ */ ((ASScopeType2) => {
+  ASScopeType2[ASScopeType2["Global"] = 0] = "Global";
+  ASScopeType2[ASScopeType2["Class"] = 1] = "Class";
+  ASScopeType2[ASScopeType2["Function"] = 2] = "Function";
+  ASScopeType2[ASScopeType2["Enum"] = 3] = "Enum";
+  ASScopeType2[ASScopeType2["Code"] = 4] = "Code";
+  ASScopeType2[ASScopeType2["Namespace"] = 5] = "Namespace";
+  ASScopeType2[ASScopeType2["LiteralAsset"] = 6] = "LiteralAsset";
+  return ASScopeType2;
+})(ASScopeType || {});
 var ASModule = class {
   constructor() {
     this.created = false;
@@ -28231,6 +28294,14 @@ function GetAllLoadedModules() {
   let files = [];
   for (let module2 of ModuleDatabase) {
     if (module2[1].loaded && module2[1].exists)
+      files.push(module2[1]);
+  }
+  return files;
+}
+function GetAllParsedModules() {
+  let files = [];
+  for (let module2 of ModuleDatabase) {
+    if (module2[1].parsed)
       files.push(module2[1]);
   }
   return files;
@@ -28751,6 +28822,80 @@ function ClearModule(module2) {
       list.delete(module2);
   }
   module2.preParsedIdentifiers = [];
+}
+function GetSymbolLocation(modulename, typename, symbolname) {
+  let asmodule = GetModule(modulename);
+  if (!asmodule)
+    return null;
+  if (!typename)
+    return _GetScopeSymbol(asmodule, asmodule.rootscope, symbolname);
+  if (typename.startsWith("__"))
+    typename = typename.substring(2);
+  return RecursiveFindScopeSymbol(asmodule, asmodule.rootscope, typename, symbolname);
+}
+function GetSymbolLocationInScope(scope, symbolname) {
+  let checkScope = scope;
+  while (checkScope) {
+    let sym = _GetScopeSymbol(scope.module, checkScope, symbolname);
+    if (sym)
+      return sym;
+    checkScope = checkScope.parentscope;
+  }
+  return null;
+}
+function RecursiveFindScopeSymbol(file, scope, typename, symbolname) {
+  for (let subscope of scope.scopes) {
+    let scopeType = subscope.getDatabaseType();
+    if (!scopeType)
+      continue;
+    if (scopeType.name == typename) {
+      let symbolLocation = _GetScopeSymbol(file, subscope, symbolname);
+      if (symbolLocation)
+        return symbolLocation;
+    }
+    let subLocation = RecursiveFindScopeSymbol(file, subscope, typename, symbolname);
+    if (subLocation)
+      return subLocation;
+  }
+  return null;
+}
+function _GetScopeSymbol(asmodule, scope, symbolname) {
+  for (let scopevar of scope.variables) {
+    if (scopevar.name != symbolname)
+      continue;
+    return asmodule.getLocation(scopevar.start_offset_name);
+  }
+  for (let innerscope of scope.scopes) {
+    if (innerscope.scopetype != 2 /* Function */)
+      continue;
+    let func = innerscope.getDatabaseFunction();
+    if (!func)
+      continue;
+    if (func.name != symbolname)
+      continue;
+    return asmodule.getLocation(func.moduleOffset);
+  }
+  for (let innerscope of scope.scopes) {
+    if (innerscope.scopetype != 2 /* Function */)
+      continue;
+    let func = innerscope.getDatabaseFunction();
+    if (!func)
+      continue;
+    if (func.name != "Get" + symbolname && func.name != "Set" + symbolname)
+      continue;
+    return asmodule.getLocation(func.moduleOffset);
+  }
+  return null;
+}
+function GetTypeSymbolLocation(modulename, typename) {
+  let asmodule = GetModule(modulename);
+  if (!asmodule)
+    return null;
+  let subscope = asmodule.rootscope.findScopeForType(typename);
+  if (!subscope)
+    return null;
+  let dbtype = subscope.getDatabaseType();
+  return asmodule.getLocation(dbtype.moduleOffset);
 }
 function AddDBType(scope, typename, addToDatabase = true) {
   let dbtype = new DBType();
@@ -35925,6 +36070,12 @@ function GetExpectedTypeAtOffset(asmodule, offset) {
 }
 
 // third-party/vscode-unreal-angelscript/language-server/src/references.ts
+var references_exports = {};
+__export(references_exports, {
+  FindReferences: () => FindReferences,
+  PerformRename: () => PerformRename,
+  PrepareRename: () => PrepareRename
+});
 var import_vscode_languageserver2 = __toESM(require_main4());
 function* FindReferences(uri, position) {
   let references = new Array();
@@ -35950,6 +36101,8 @@ function* FindReferences(uri, position) {
       if (symbol.container_type != findSymbol.container_type)
         continue;
       if (symbol.symbol_name != findSymbol.symbol_name)
+        continue;
+      if (asmodule.getScopeDeclaringLocalSymbol(symbol) !== declaredScope)
         continue;
       if (symbol.start >= declaredScope.end_offset)
         continue;
@@ -36562,6 +36715,18 @@ function BuildSymbols(asmodule, builder) {
 }
 
 // third-party/vscode-unreal-angelscript/language-server/src/symbols.ts
+var symbols_exports = {};
+__export(symbols_exports, {
+  DocumentSymbols: () => DocumentSymbols,
+  FindUnimportedSymbolOnLine: () => FindUnimportedSymbolOnLine,
+  GetCppSymbol: () => GetCppSymbol,
+  GetDefinition: () => GetDefinition,
+  GetHover: () => GetHover,
+  GetSymbolDefinition: () => GetSymbolDefinition,
+  GetUnrealTypeFor: () => GetUnrealTypeFor,
+  ResolveWorkspaceSymbol: () => ResolveWorkspaceSymbol,
+  WorkspaceSymbols: () => WorkspaceSymbols
+});
 var import_vscode_languageserver5 = __toESM(require_main4());
 function GetDefinition(asmodule, position) {
   let locations = new Array();
@@ -41339,6 +41504,52 @@ function getRiderCppSymbol(module2, position, db, kinds) {
   return { ...unique[0], candidates: JSON.stringify(unique) };
 }
 
+// scripts/lsp-references.ts
+async function findRiderReferences(params, token, files, symbols, references) {
+  var _a, _b;
+  const search = references.FindReferences(params.textDocument.uri, params.position);
+  let locations = [];
+  try {
+    while (!(token == null ? void 0 : token.isCancellationRequested)) {
+      const step = search.next();
+      if (step.done) {
+        locations = step.value || [];
+        break;
+      }
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+  } finally {
+    (_a = search.return) == null ? void 0 : _a.call(search, []);
+  }
+  const result = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (let index = 0; index < locations.length; index++) {
+    if (index % 100 === 0) {
+      await new Promise((resolve) => setImmediate(resolve));
+      if (token == null ? void 0 : token.isCancellationRequested)
+        return [];
+    }
+    const location = locations[index];
+    const module2 = files.GetModuleByUri(location.uri);
+    if (!module2)
+      continue;
+    const start = module2.getOffset(location.range.start);
+    const end = module2.getOffset(location.range.end);
+    if (!((_b = params.context) == null ? void 0 : _b.includeDeclaration)) {
+      const symbol = module2.getSymbolAt(start);
+      const declarations = symbol ? symbols.GetSymbolDefinition(module2, symbol) || [] : [];
+      if (declarations.some((declaration) => declaration.module === module2 && module2.getOffset(declaration.location.range.start) >= start && module2.getOffset(declaration.location.range.start) <= Math.max(start, end - 1)))
+        continue;
+    }
+    const key = `${module2.uri}:${start}:${end}`;
+    if (seen.has(key))
+      continue;
+    seen.add(key);
+    result.push(location);
+  }
+  return result;
+}
+
 // third-party/vscode-unreal-angelscript/language-server/src/server.ts
 var connection = (0, import_node4.createConnection)(new import_node4.StreamMessageReader(process.stdin), new import_node4.StreamMessageWriter(process.stdout));
 var unreal;
@@ -41790,25 +42001,10 @@ connection.onWorkspaceSymbol((_params) => {
 connection.onWorkspaceSymbolResolve((symbol) => {
   return ResolveWorkspaceSymbol(symbol);
 });
-connection.onReferences(function(params) {
-  if (!CanResolveModules())
+connection.onReferences((params, token) => {
+  if (!CanResolveModules() || LoadQueue.length !== 0)
     return null;
-  if (LoadQueue.length != 0)
-    return null;
-  let generator = FindReferences(params.textDocument.uri, params.position);
-  let result = generator.next();
-  if (result && result.value)
-    return result.value;
-  return new Promise((resolve, reject) => {
-    let timerHandle = setInterval(MakeProgress, 1);
-    function MakeProgress() {
-      let result2 = generator.next();
-      if (result2 && result2.value) {
-        clearInterval(timerHandle);
-        resolve(result2.value);
-      }
-    }
-  });
+  return findRiderReferences(params, token, as_parser_exports, symbols_exports, references_exports);
 });
 connection.onPrepareRename(function(params) {
   if (!CanResolveModules())
@@ -41993,8 +42189,10 @@ function getFileUri(pathname) {
 function getModuleName(uri) {
   let modulename = decodeURIComponent(uri);
   for (let rootUri of RootUris) {
-    if (modulename.startsWith(rootUri)) {
-      modulename = modulename.replace(rootUri, "");
+    const comparableUri = process.platform === "win32" ? modulename.toLowerCase() : modulename;
+    const comparableRoot = process.platform === "win32" ? rootUri.toLowerCase() : rootUri;
+    if (comparableUri.startsWith(comparableRoot.endsWith("/") ? comparableRoot : comparableRoot + "/")) {
+      modulename = modulename.slice(rootUri.length);
       break;
     }
   }

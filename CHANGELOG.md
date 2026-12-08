@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## 0.9.12 - 2026-12-08
+
+### Added
+- Navigate from AngelScript variable, parameter, function, class, struct, enum and namespace declarations to their usages through Rider's native usage popup. A single usage opens directly; multiple usages open the standard list.
+- Preserve Ctrl+click, middle-click and existing navigation shortcuts. Usage searches run only on an explicit navigation action and remain cancellable.
+
+### Fixed
+- Respect `includeDeclaration` in semantic reference searches and exclude shadowed local variables and duplicate locations.
+- Refresh declaration-to-usage results after edits in other scripts without reusing Find Usages' cached request.
+- Match Windows workspace roots regardless of drive-letter case so the same script does not acquire conflicting module identities and lose cross-file references.
+
 ## 0.9.11 - 2026-12-01
 
 ### Added

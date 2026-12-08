@@ -76,6 +76,11 @@ class AngelScriptCppNavigationHandler : GotoDeclarationHandler {
         if (resolution != null) {
             if (resolution.status == "excluded") return emptyArray()
             if (resolution.status == "notFound") return null
+            if (resolution.status == "usages") {
+                return arrayOf(CppNavigationTarget(sourceToken, snapshot.word, tokenOffset) {
+                    AngelScriptUsageNavigation.show(editor, snapshot)
+                })
+            }
             if (resolution.targets.isNotEmpty()) {
                 val targets = materialize(editor, resolution.targets)
                 if (targets.isNotEmpty()) return targets
@@ -135,6 +140,10 @@ class AngelScriptCppNavigationHandler : GotoDeclarationHandler {
                 if (project.isDisposed || editor.isDisposed || editor.document.modificationStamp != snapshot.documentVersion ||
                     editor.caretModel.offset != caretOffset) return
                 val result = resolution ?: return
+                if (result.status == "usages") {
+                    AngelScriptUsageNavigation.show(editor, snapshot)
+                    return
+                }
                 if (result.status == "unreal") {
                     resolver.navigateWithUnreal(snapshot).thenAccept { opened ->
                         if (!opened) ApplicationManager.getApplication().invokeLater {

@@ -350,7 +350,7 @@ val buildLsp by tasks.registering(Exec::class) {
 
     inputs.dir("third-party/vscode-unreal-angelscript/language-server/src")
     inputs.dir("third-party/vscode-unreal-angelscript/extension/src")
-    inputs.files("scripts/bundle-lsp.js", "scripts/lsp-cpp-navigation.ts", "scripts/bundle-dap.js")
+    inputs.files("scripts/bundle-lsp.js", "scripts/lsp-cpp-navigation.ts", "scripts/lsp-references.ts", "scripts/bundle-dap.js")
     outputs.file("src/rider/main/resources/js/angelscript-language-server.js")
     outputs.file("src/rider/main/resources/js/angelscript-debug-adapter.js")
 }

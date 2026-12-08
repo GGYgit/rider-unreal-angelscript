@@ -30,7 +30,7 @@ Commands below run from the repository root. On Windows PowerShell, replace `./g
 Build all components and the distribution:
 
 ```sh
-./gradlew buildPlugin -PpluginVersion=0.9.11
+./gradlew buildPlugin -PpluginVersion=0.9.12
 ```
 
 The build installs npm dependencies, bundles the LSP and debug adapter, generates the parser and RD model, compiles the Kotlin and .NET components, and assembles the plugin. The ZIP is written to `build/distributions/` and copied to `output/` as `Scriptacus.RiderUnrealAngelscript-<version>.zip`.
@@ -75,7 +75,7 @@ Run the focused Kotlin navigation tests with the standard Gradle task:
 ./gradlew test --tests "com.scriptacus.riderunrealangelscript.navigation.*"
 ```
 
-These tests cover native identity routing, overload candidates, cache expiry, and navigation targets that remain side-effect free during inspection. They do not exercise actual mouse/keymap dispatch.
+These tests cover native identity routing, overload candidates, cache expiry, declaration-to-usage routing, and navigation targets that remain side-effect free during inspection. The bundled-server tests additionally cover cross-file AS references, shadowed locals, declaration filtering, cancellation, and edits in other files. They do not exercise actual mouse/keymap dispatch.
 
 Run the broader test suites:
 
@@ -85,9 +85,9 @@ Run the broader test suites:
 
 The existing Gradle configuration excludes formatter and folding tests that need full Rider infrastructure. See [src/test/README.md](src/test/README.md) for parser fixtures. For real solution-protocol and C++ index tests, use the separate fixture and instructions in [src/test/native-navigation/README.md](src/test/native-navigation/README.md). Those tests require Rider and are not part of the plain JUnit command. Do not package their startup probe in a release plugin.
 
-For UI acceptance, verify Ctrl-hover leaves the editor in place, then exercise Go to Declaration through Ctrl+click, middle click, and the configured keyboard shortcut. Check overload selection and navigation history. The plugin uses Rider's existing actions and does not change key bindings.
+For UI acceptance, verify Ctrl-hover leaves the editor in place, then exercise Go to Declaration through Ctrl+click, middle click, and the configured keyboard shortcut. On AS declarations, check zero, one and multiple usages, the native popup and Find Usages window. On references, check declaration navigation, overload selection and navigation history. The plugin uses Rider's existing actions and does not change key bindings.
 
-The standard focused Gradle task passed all 20 navigation tests from a fresh ASCII-path copy of the current sources, with generation, compilation, instrumentation, and test tasks enabled. Earlier local validation also passed 51 Node tests and 30 real RD→C++ checks in Rider 2026.2.1. This validates the focused navigation suite, not the complete `test testDotNet` suite. Actual mouse navigation remains a separate UI acceptance check.
+The standard focused Gradle task passes 24 navigation tests from an ASCII-path copy of the current sources, with generation, compilation, instrumentation, and test tasks enabled. The Node suite passes 72 tests. Earlier native-navigation validation passed 30 real RD→C++ checks in Rider 2026.2.1. This validates the focused navigation suite, not the complete `test testDotNet` suite. Actual mouse navigation remains a separate UI acceptance check.
 
 ## Troubleshooting
 

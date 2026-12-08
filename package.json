@@ -5,7 +5,7 @@
   "main": "scripts/bundle-lsp.js",
   "scripts": {
     "test": "npm run test:navigation",
-    "test:navigation": "npm run bundle:lsp && node --test scripts/test-cpp-navigation.cjs scripts/test-cpp-navigation-lsp.cjs",
+    "test:navigation": "npm run bundle:lsp && node --test scripts/test-cpp-navigation.cjs scripts/test-cpp-navigation-lsp.cjs scripts/test-references.cjs",
     "bundle": "node scripts/bundle-lsp.js && node scripts/bundle-dap.js",
     "bundle:lsp": "node scripts/bundle-lsp.js",
     "bundle:dap": "node scripts/bundle-dap.js"
