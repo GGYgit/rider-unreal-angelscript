@@ -28,7 +28,9 @@ import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
 import javax.swing.AbstractAction
 import javax.swing.JPanel
+import javax.swing.JTree
 import javax.swing.KeyStroke
+import javax.swing.SwingUtilities
 import javax.swing.event.TreeExpansionEvent
 import javax.swing.event.TreeExpansionListener
 import javax.swing.tree.DefaultMutableTreeNode
@@ -49,6 +51,16 @@ data class FileNode(val file: VirtualFile, val displayName: String? = null) {
  */
 data class GroupNode(val name: String) {
     override fun toString(): String = name
+}
+
+internal fun fileRowAtDoubleClick(tree: JTree, event: MouseEvent): TreePath? {
+    if (event.clickCount != 2 || event.isPopupTrigger || !SwingUtilities.isLeftMouseButton(event)) return null
+    if (!tree.contains(event.point)) return null
+
+    // Rider selects the full row. The closest path can also be above or below the click.
+    val path = tree.getClosestPathForLocation(event.x, event.y) ?: return null
+    val bounds = tree.getPathBounds(path) ?: return null
+    return path.takeIf { event.y >= bounds.y && event.y < bounds.y + bounds.height }
 }
 
 /**
@@ -92,14 +104,11 @@ class ScriptFilesPanel(private val project: Project) : JPanel(BorderLayout()) {
         TreeUIHelper.getInstance().installTreeSpeedSearch(tree)
         tree.addMouseListener(object : MouseAdapter() {
             override fun mouseClicked(e: MouseEvent) {
-                if (e.clickCount == 2 && !e.isPopupTrigger) {
-                    val path = tree.getPathForLocation(e.x, e.y) ?: return
-                    val node = path.lastPathComponent as? DefaultMutableTreeNode ?: return
-                    val file = (node.userObject as? FileNode)?.file ?: return
-
-                    if (!file.isDirectory) {
-                        FileEditorManager.getInstance(project).openFile(file, true)
-                    }
+                val path = fileRowAtDoubleClick(tree, e) ?: return
+                val node = path.lastPathComponent as? DefaultMutableTreeNode ?: return
+                val file = (node.userObject as? FileNode)?.file ?: return
+                if (file.isValid && !file.isDirectory) {
+                    FileEditorManager.getInstance(project).openFile(file, true)
                 }
             }
 

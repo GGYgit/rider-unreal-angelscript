@@ -30,7 +30,7 @@ Commands below run from the repository root. On Windows PowerShell, replace `./g
 Build all components and the distribution:
 
 ```sh
-./gradlew buildPlugin -PpluginVersion=0.9.12
+./gradlew buildPlugin -PpluginVersion=0.9.13
 ```
 
 The build installs npm dependencies, bundles the LSP and debug adapter, generates the parser and RD model, compiles the Kotlin and .NET components, and assembles the plugin. The ZIP is written to `build/distributions/` and copied to `output/` as `Scriptacus.RiderUnrealAngelscript-<version>.zip`.
@@ -69,10 +69,10 @@ npm test
 
 `buildLsp` installs the required npm dependencies. Alternatively, install them with `npm ci` and `npm --prefix third-party/vscode-unreal-angelscript ci`. `npm test` first rebuilds the LSP bundle, then runs metadata and bundled-server tests. Those tests use a synthetic AS project and a mock Unreal TCP endpoint on a temporary port; they do not require a running Unreal Editor.
 
-Run the focused Kotlin navigation tests with the standard Gradle task:
+Run the focused Kotlin navigation and file tree tests with the standard Gradle task:
 
 ```sh
-./gradlew test --tests "com.scriptacus.riderunrealangelscript.navigation.*"
+./gradlew test --tests "com.scriptacus.riderunrealangelscript.navigation.*" --tests "com.scriptacus.riderunrealangelscript.toolwindow.*"
 ```
 
 These tests cover native identity routing, overload candidates, cache expiry, declaration-to-usage routing, and navigation targets that remain side-effect free during inspection. The bundled-server tests additionally cover cross-file AS references, shadowed locals, declaration filtering, cancellation, and edits in other files. They do not exercise actual mouse/keymap dispatch.

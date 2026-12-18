@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## 0.9.13 - 2026-12-18
+
+- Double-click anywhere on a file row in AngelScript Files to open it or switch to its tab. Clicks below the last row are ignored.
+
 ## 0.9.12 - 2026-12-08
 
 ### Added

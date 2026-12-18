@@ -1,5 +1,7 @@
 # AS 用法导航与 Rider 原生 C++ 声明导航
 
+在 AngelScript Files 面板中，单击选中文件，左键双击文件行的缩进、图标、文件名或右侧空白均可打开文件或切换到已有标签页。双击最后一行下方的空白不会打开文件。
+
 ## 当前行为
 
 - AS 的类、结构体、枚举、字段、局部变量、参数和 override 优先使用语言服务器返回的脚本声明位置。
@@ -41,7 +43,7 @@
 ./gradlew buildLsp
 npm test
 ./gradlew test --tests "com.scriptacus.riderunrealangelscript.navigation.*"
-./gradlew buildPlugin -PpluginVersion=0.9.12
+./gradlew buildPlugin -PpluginVersion=0.9.13
 ```
 
 `buildLsp` 安装 npm 依赖；`npm test` 会先重新生成 LSP bundle，再执行元数据和模拟 Unreal 连接测试。
